@@ -54,7 +54,7 @@ function TestimonialCard({ testimonial, index, isMobile, t }: { testimonial: Tes
       style={{ willChange: "transform, opacity" }}
       className="flex-shrink-0 w-[calc(100vw-2rem)] max-w-[420px] sm:w-[400px] md:w-auto"
     >
-      <div className="h-full p-6 md:p-8 rounded-2xl md:rounded-3xl bg-white/90 border border-gray-100/80 shadow-[0_12px_34px_-24px_rgba(15,23,42,0.26)] md:shadow-[0_20px_60px_-30px_rgba(15,23,42,0.35)] md:hover:shadow-[0_28px_80px_-32px_rgba(15,23,42,0.5)] transition-all duration-500 relative overflow-hidden group backdrop-blur-[1.5px] md:backdrop-blur-sm">
+      <div className="h-full p-6 md:p-9 rounded-3xl md:rounded-[2.75rem] bg-white/80 border border-gray-100/80 shadow-[0_18px_64px_-42px_rgba(15,23,42,0.22)] md:shadow-[0_22px_70px_-38px_rgba(15,23,42,0.32)] md:hover:shadow-[0_30px_90px_-40px_rgba(15,23,42,0.42)] transition-all duration-500 relative overflow-hidden group backdrop-blur-[4px] md:backdrop-blur-md">
         {/* Gradient accent */}
         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 transform origin-left scale-x-0 group-hover:scale-x-100 transition-transform duration-500" />
         <div className="absolute -top-20 -right-20 w-40 h-40 bg-amber-200/40 rounded-full blur-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" />
@@ -108,6 +108,7 @@ export default function TestimonialsSection() {
       <div className="absolute -top-24 right-1/3 w-[420px] h-[420px] md:-top-32 md:w-[520px] md:h-[520px] bg-gradient-to-br from-amber-200/40 via-orange-100/20 to-transparent rounded-full blur-[90px] md:blur-[140px] pointer-events-none" />
       <div className="absolute -bottom-32 left-1/4 w-[460px] h-[460px] md:-bottom-40 md:w-[560px] md:h-[560px] bg-gradient-to-tr from-rose-200/30 via-amber-100/20 to-transparent rounded-full blur-[100px] md:blur-[160px] pointer-events-none" />
       <div className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/70 to-transparent pointer-events-none" />
+      <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-b from-transparent via-white/70 to-white pointer-events-none" />
       <svg className="absolute inset-0 w-full h-full opacity-[0.06] pointer-events-none" aria-hidden="true">
         <defs>
           <pattern id="testimonial-grid" width="32" height="32" patternUnits="userSpaceOnUse">
@@ -177,11 +178,14 @@ export default function TestimonialsSection() {
           </motion.div>
 
           {/* Testimonials */}
-          <div className="relative mx-0 md:-mx-5 lg:mx-0 min-w-0">
+          <div className="relative mx-0 md:-mx-5 lg:mx-0 min-w-0 w-full max-w-[700px] lg:ml-auto">
             <div className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-white via-white/70 to-transparent md:hidden" />
-            <div className="flex md:grid md:grid-cols-2 gap-4 md:gap-6 overflow-x-auto overflow-y-hidden md:overflow-visible pb-6 md:pb-0 px-4 sm:px-5 md:px-0 snap-x snap-mandatory scrollbar-hide overscroll-x-contain scroll-px-4 sm:scroll-px-5 touch-pan-x">
+            <div className="flex md:grid md:grid-cols-2 gap-8 md:gap-8 overflow-x-auto overflow-y-hidden md:overflow-visible pb-8 md:pb-0 px-4 sm:px-5 md:px-0 snap-x snap-mandatory scrollbar-hide overscroll-x-contain scroll-px-4 sm:scroll-px-5 touch-pan-x">
               {testimonials.map((testimonial, index) => (
-                <div key={testimonial.id} className="snap-center md:snap-none flex">
+                <div
+                  key={testimonial.id}
+                  className={`snap-center md:snap-none flex ${index >= 2 ? "md:translate-y-4" : ""}`}
+                >
                   <TestimonialCard
                     testimonial={testimonial}
                     index={index}
