@@ -2,6 +2,26 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AnimatePresence, LazyMotion, domAnimation, motion, useReducedMotion } from "framer-motion";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { Observer } from "gsap/Observer";
+
+// Register GSAP plugins globally
+gsap.registerPlugin(ScrollTrigger, Observer);
+
+// Define custom easing functions matching whatmattersagency.com
+gsap.config({
+  nullTargetWarn: false,
+});
+
+// Custom eases
+const smoothOut = "power2.out";
+const smoothInOut = "power2.inOut";
+const expoOut = "expo.out";
+
+// Make eases available globally
+(window as any).__GSAP_EASES__ = { smoothOut, smoothInOut, expoOut };
+
 import App from "./App";
 import BookCall from "./pages/BookCall";
 import Discover from "./pages/Discover";
@@ -19,12 +39,22 @@ import EmberCoffeeHouse from "./pages/EmberCoffeeHouse";
 import StudioNorma from "./pages/StudioNorma";
 import PulseCampaign from "./pages/PulseCampaign";
 import ScrollToTop from "./components/ScrollToTop";
+import { SmoothScrollProvider } from "./providers/SmoothScrollProvider";
 import "./index.css";
 import { I18nProvider } from "./i18n/I18nProvider";
 
 function RouteTransitions() {
   const location = useLocation();
   const shouldReduceMotion = useReducedMotion();
+
+  // Refresh ScrollTrigger on route change
+  React.useEffect(() => {
+    // Small delay to let the DOM update
+    const timer = setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [location.pathname]);
 
   return (
     <AnimatePresence mode="wait">
@@ -66,12 +96,14 @@ function RouteTransitions() {
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <I18nProvider>
-      <LazyMotion features={domAnimation}>
-        <BrowserRouter>
-          <ScrollToTop />
-          <RouteTransitions />
-        </BrowserRouter>
-      </LazyMotion>
+      <SmoothScrollProvider initialLockDuration={0}>
+        <LazyMotion features={domAnimation}>
+          <BrowserRouter>
+            <ScrollToTop />
+            <RouteTransitions />
+          </BrowserRouter>
+        </LazyMotion>
+      </SmoothScrollProvider>
     </I18nProvider>
   </React.StrictMode>,
 );

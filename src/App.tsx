@@ -1,11 +1,12 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import {
   motion,
   useScroll,
   useTransform,
-  useSpring,
   useInView,
 } from "framer-motion";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Navbar from "./components/Navbar";
 import Preloader from "./components/Preloader";
 import AnimatedBackground from "./components/AnimatedBackground";
@@ -15,8 +16,12 @@ import JourneySection from "./components/JourneySection";
 import TestimonialsSection from "./components/TestimonialsSection";
 import ResultsSection from "./components/ResultsSection";
 import WhyChooseUsSection from "./components/WhyChooseUsSection";
+import CustomCursor from "./components/CustomCursor";
+import { useSmoothScroll } from "./providers/SmoothScrollProvider";
 import { useI18n } from "./i18n/I18nProvider";
 import { Link } from "react-router-dom";
+
+gsap.registerPlugin(ScrollTrigger);
 
 // Premium icon components
 const BrandIcon = () => (
@@ -96,20 +101,16 @@ function App() {
       return true;
     }
   });
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   const [isMobile, setIsMobile] = useState(false);
   const { t } = useI18n();
+  const { isReady: smoothScrollReady } = useSmoothScroll();
 
-  const handlePreloaderComplete = () => {
-    setIsLoading(false);
-    try {
-      localStorage.setItem("tt_preloader_seen", "true");
-    } catch {
-      // Ignore storage errors (e.g. private mode)
-    }
-  };
-
+  // Refs for GSAP animations
   const heroRef = useRef<HTMLElement>(null);
+  const heroContentRef = useRef<HTMLDivElement>(null);
+  const heroBgRef = useRef<HTMLDivElement>(null);
+  const footerRef = useRef<HTMLElement>(null);
+  const footerInnerRef = useRef<HTMLDivElement>(null);
   const servicesRef = useRef<HTMLElement>(null);
   const strategyRef = useRef<HTMLElement>(null);
   const aboutRef = useRef<HTMLElement>(null);
@@ -120,64 +121,149 @@ function App() {
   const aboutInView = useInView(aboutRef, { once: true, margin: "-50px" });
 
   const { scrollY } = useScroll();
-  const y1 = useTransform(scrollY, [0, 1000], [0, isMobile ? -40 : -80]);
   const heroOpacity = useTransform(scrollY, [0, 400], [1, 0]);
 
-  const smoothMouseX = useSpring(mousePosition.x, { stiffness: 80, damping: 40 });
-  const smoothMouseY = useSpring(mousePosition.y, { stiffness: 80, damping: 40 });
+  const handlePreloaderComplete = () => {
+    setIsLoading(false);
+    try {
+      localStorage.setItem("tt_preloader_seen", "true");
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
+  // Check for mobile
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     checkMobile();
     window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, []);
 
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isMobile) {
-        setMousePosition({ x: e.clientX, y: e.clientY });
+  // GSAP Hero Parallax and Load Animation
+  useLayoutEffect(() => {
+    if (isLoading || !heroRef.current) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const ctx = gsap.context(() => {
+      // Hero background parallax (whatmattersagency.com style)
+      if (heroBgRef.current && !isMobile) {
+        gsap.to(heroBgRef.current, {
+          yPercent: 50,
+          opacity: 0.55,
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
       }
-    };
 
-    window.addEventListener("mousemove", handleMouseMove);
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("resize", checkMobile);
-    };
+      // Hero content parallax
+      if (heroContentRef.current && !isMobile) {
+        gsap.to(heroContentRef.current, {
+          yPercent: 25,
+          ease: "none",
+          scrollTrigger: {
+            trigger: heroRef.current,
+            start: "top top",
+            end: "bottom top",
+            scrub: true,
+          },
+        });
+      }
+
+      // Hero load animation timeline
+      const heroTl = gsap.timeline({ delay: 0.3 });
+
+      // Badge animation
+      const badge = heroRef.current?.querySelector('.hero-badge');
+      if (badge) {
+        heroTl.from(badge, {
+          y: 30,
+          opacity: 0,
+          duration: 0.6,
+          ease: "power3.out",
+        }, 0.2);
+      }
+
+      // Title words animation
+      const titleWords = heroRef.current?.querySelectorAll('.hero-title-word');
+      if (titleWords && titleWords.length > 0) {
+        heroTl.from(titleWords, {
+          y: 80,
+          opacity: 0,
+          rotationX: -20,
+          duration: 1,
+          stagger: 0.15,
+          ease: "power3.out",
+        }, 0.4);
+      }
+
+      // Subtitle animation
+      const subtitle = heroRef.current?.querySelector('.hero-subtitle');
+      if (subtitle) {
+        heroTl.from(subtitle, {
+          y: 30,
+          opacity: 0,
+          duration: 0.6,
+          ease: "power3.out",
+        }, 0.8);
+      }
+
+      // CTA button animation
+      const cta = heroRef.current?.querySelector('.hero-cta');
+      if (cta) {
+        heroTl.from(cta, {
+          y: 20,
+          opacity: 0,
+          scale: 0.95,
+          duration: 0.5,
+          ease: "back.out(1.7)",
+        }, 1.0);
+      }
+
+      // Scroll indicator animation
+      const scrollIndicator = heroRef.current?.querySelector('.hero-scroll-indicator');
+      if (scrollIndicator) {
+        heroTl.from(scrollIndicator, {
+          opacity: 0,
+          duration: 0.8,
+          ease: "power2.out",
+        }, 1.8);
+      }
+
+    }, heroRef);
+
+    return () => ctx.revert();
+  }, [isLoading, isMobile]);
+
+  // GSAP Footer Parallax
+  useLayoutEffect(() => {
+    if (!footerRef.current || !footerInnerRef.current) return;
+
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion || isMobile) return;
+
+    const ctx = gsap.context(() => {
+      gsap.to(footerInnerRef.current, {
+        yPercent: -25,
+        ease: "none",
+        scrollTrigger: {
+          trigger: footerRef.current,
+          start: "top bottom",
+          end: "bottom bottom",
+          scrub: true,
+        },
+      });
+    }, footerRef);
+
+    return () => ctx.revert();
   }, [isMobile]);
-
-  const staggerContainer = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: isMobile ? 0.04 : 0.1,
-        delayChildren: isMobile ? 0.05 : 0.2,
-      },
-    },
-  };
-
-  const fadeUpItem = {
-    hidden: { y: isMobile ? 15 : 30, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: {
-        duration: isMobile ? 0.35 : 0.6,
-        ease: "easeOut",
-      },
-    },
-  };
-
-  const scaleUpItem = {
-    hidden: { scale: 0.98, opacity: 0 },
-    visible: {
-      scale: 1,
-      opacity: 1,
-      transition: {
-        duration: isMobile ? 0.25 : 0.5,
-        ease: "easeOut",
-      },
-    },
-  };
 
   const services = [
     {
@@ -271,18 +357,8 @@ function App() {
         <AnimatedBackground />
         <ScrollProgress />
 
-        {!isMobile && (
-          <motion.div
-            className="fixed w-3 h-3 rounded-full pointer-events-none z-50 mix-blend-difference hidden md:block"
-            style={{
-              x: smoothMouseX,
-              y: smoothMouseY,
-              translateX: "-50%",
-              translateY: "-50%",
-              background: "linear-gradient(135deg, #f59e0b, #ea580c)",
-            }}
-          />
-        )}
+        {/* Custom cursor (desktop only) */}
+        {!isMobile && <CustomCursor />}
 
         <Navbar />
 
@@ -291,12 +367,13 @@ function App() {
           ref={heroRef}
           className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20 md:pt-0 bg-white"
         >
-          <motion.div 
-            style={!isMobile ? { y: y1, opacity: heroOpacity } : undefined} 
+          {/* Parallax background */}
+          <div
+            ref={heroBgRef}
             className="absolute top-10 md:top-20 left-0 md:left-10 pointer-events-none z-0"
           >
             <div className="w-[300px] md:w-[500px] h-[300px] md:h-[500px] rounded-full bg-gradient-to-r from-amber-200/30 md:from-amber-200/40 to-orange-300/20 blur-[80px] md:blur-[120px]" />
-          </motion.div>
+          </div>
 
           {!isMobile && (
             <motion.div
@@ -307,53 +384,40 @@ function App() {
             />
           )}
 
-          <div className="container mx-auto px-5 md:px-6 relative z-20">
-            <motion.div
-              variants={staggerContainer}
-              initial="hidden"
-              animate={heroInView && !isLoading ? "visible" : "hidden"}
-              className="max-w-6xl mx-auto text-center"
-            >
-              <motion.div variants={fadeUpItem}>
+          <div ref={heroContentRef} className="container mx-auto px-5 md:px-6 relative z-20">
+            <div className="max-w-6xl mx-auto text-center">
+              {/* Badge */}
+              <div className="hero-badge">
                 <span className="inline-flex items-center gap-2 mb-6 md:mb-8 text-xs md:text-sm px-4 md:px-5 py-2 md:py-2.5 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200/50 rounded-full text-amber-800 font-medium">
                   <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
                   {t("hero.badge")}
                 </span>
-              </motion.div>
+              </div>
 
-              <motion.div variants={fadeUpItem} className="mb-6 md:mb-8 overflow-hidden">
+              {/* Title with word animation */}
+              <div className="mb-6 md:mb-8 overflow-hidden" style={{ perspective: "1000px" }}>
                 <h1 className="text-4xl sm:text-5xl md:text-7xl lg:text-[7.5rem] font-bold tracking-tight leading-[1.05]">
-                  <motion.span
-                    initial={{ y: isMobile ? 40 : 80, opacity: 0 }}
-                    animate={heroInView && !isLoading ? { y: 0, opacity: 1 } : {}}
-                    transition={{ duration: isMobile ? 0.6 : 1, delay: isMobile ? 0.2 : 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-                    className="block"
-                  >
+                  <span className="hero-title-word block" style={{ transformStyle: "preserve-3d" }}>
                     {t("hero.title.1")}
-                  </motion.span>
-                  <motion.span
-                    initial={{ y: isMobile ? 40 : 80, opacity: 0 }}
-                    animate={heroInView && !isLoading ? { y: 0, opacity: 1 } : {}}
-                    transition={{ duration: isMobile ? 0.6 : 1, delay: isMobile ? 0.35 : 0.5, ease: [0.25, 0.1, 0.25, 1] }}
-                    className="block gradient-text"
-                  >
+                  </span>
+                  <span className="hero-title-word block gradient-text" style={{ transformStyle: "preserve-3d" }}>
                     {t("hero.title.2")}
-                  </motion.span>
+                  </span>
                 </h1>
-              </motion.div>
+              </div>
 
-              <motion.p
-                variants={fadeUpItem}
-                className="text-base md:text-xl lg:text-2xl text-gray-600 max-w-3xl mx-auto mb-8 md:mb-12 leading-relaxed px-2"
-              >
+              {/* Subtitle */}
+              <p className="hero-subtitle text-base md:text-xl lg:text-2xl text-gray-600 max-w-3xl mx-auto mb-8 md:mb-12 leading-relaxed px-2">
                 {t("hero.subtitle")}
-              </motion.p>
+              </p>
 
-              <motion.div variants={scaleUpItem} className="relative z-30">
+              {/* CTA Button */}
+              <div className="hero-cta relative z-30">
                 {isMobile ? (
                   <Link
                     to="/book"
                     className="inline-flex items-center gap-2 text-base px-8 py-4 btn-glow text-white rounded-xl font-semibold"
+                    data-cursor
                   >
                     <span>{t("hero.cta.primary")}</span>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -365,6 +429,8 @@ function App() {
                     <Link
                       to="/book"
                       className="inline-flex items-center gap-3 text-lg px-10 py-5 btn-glow text-white rounded-2xl font-semibold group"
+                      data-cursor
+                      data-cursor-magnetic
                     >
                       <span>{t("hero.cta.primary")}</span>
                       <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -373,15 +439,11 @@ function App() {
                     </Link>
                   </MagneticButton>
                 )}
-              </motion.div>
+              </div>
 
+              {/* Scroll Indicator */}
               {!isMobile && (
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={!isLoading ? { opacity: 1 } : {}}
-                  transition={{ delay: 2, duration: 1 }}
-                  className="mt-16 md:mt-20 hidden md:flex justify-center"
-                >
+                <div className="hero-scroll-indicator mt-16 md:mt-20 hidden md:flex justify-center">
                   <motion.div
                     animate={{ y: [0, 8, 0] }}
                     transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
@@ -396,9 +458,9 @@ function App() {
                       />
                     </div>
                   </motion.div>
-                </motion.div>
+                </div>
               )}
-            </motion.div>
+            </div>
           </div>
         </section>
 
@@ -423,7 +485,7 @@ function App() {
 
             <div className="grid md:grid-cols-3 gap-4 md:gap-8 max-w-6xl mx-auto">
               {services.map((service, index) => (
-                <Link key={service.title} to={service.to}>
+                <Link key={service.title} to={service.to} data-cursor data-cursor-text="View">
                   <motion.div
                     initial={{ opacity: 0, y: isMobile ? 20 : 40 }}
                     animate={servicesInView ? { opacity: 1, y: 0 } : {}}
@@ -493,6 +555,7 @@ function App() {
                   transition={{ duration: isMobile ? 0.4 : 0.7, delay: idx * 0.05 }}
                   whileHover={!isMobile ? { y: -10, rotateX: 2 } : undefined}
                   className="relative group"
+                  data-cursor
                 >
                   <div className={`h-full p-5 md:p-7 rounded-2xl md:rounded-3xl border border-gray-100 bg-white shadow-lg shadow-amber-50/30 overflow-hidden`}>
                     <div className={`absolute inset-0 bg-gradient-to-br ${capability.accent} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
@@ -528,7 +591,7 @@ function App() {
         {/* Strategy Section */}
         <section ref={strategyRef} id="strategy" className="py-16 md:py-32 bg-gradient-to-b from-gray-50 to-white relative overflow-hidden z-10">
           <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
-          
+
           <div className="container mx-auto px-5 md:px-6">
             <motion.div
               initial={{ opacity: 0, y: isMobile ? 30 : 50 }}
@@ -546,7 +609,7 @@ function App() {
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 max-w-6xl mx-auto">
               {strategyItems.map((item, i) => (
-                <Link key={item.title} to={item.to}>
+                <Link key={item.title} to={item.to} data-cursor data-cursor-text="View">
                   <motion.div
                     initial={{ opacity: 0, y: isMobile ? 15 : 30 }}
                     animate={strategyInView ? { opacity: 1, y: 0 } : {}}
@@ -613,7 +676,7 @@ function App() {
 
             <div className="grid lg:grid-cols-2 gap-6 md:gap-8 max-w-6xl mx-auto">
               {featuredProjects.map((project, index) => (
-                <Link key={project.title} to={project.to}>
+                <Link key={project.title} to={project.to} data-cursor data-cursor-text="View">
                   <motion.div
                     initial={{ opacity: 0, y: isMobile ? 18 : 30, scale: 0.98 }}
                     whileInView={{ opacity: 1, y: 0, scale: 1 }}
@@ -682,9 +745,9 @@ function App() {
                   </h2>
                   <p className="text-base md:text-xl text-gray-600 mb-6 md:mb-8 leading-relaxed">{t("about.p1")}</p>
                   <p className="text-sm md:text-lg text-gray-500 leading-relaxed mb-8 md:mb-10">{t("about.p2")}</p>
-                  
+
                   {isMobile ? (
-                    <Link to="/book" className="inline-flex items-center gap-2 text-gray-900 font-semibold">
+                    <Link to="/book" className="inline-flex items-center gap-2 text-gray-900 font-semibold" data-cursor>
                       <span className="border-b-2 border-amber-400 pb-1">Get to know us</span>
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
@@ -692,7 +755,7 @@ function App() {
                     </Link>
                   ) : (
                     <MagneticButton>
-                      <Link to="/book" className="inline-flex items-center gap-3 text-gray-900 font-semibold group">
+                      <Link to="/book" className="inline-flex items-center gap-3 text-gray-900 font-semibold group" data-cursor data-cursor-magnetic>
                         <span className="border-b-2 border-amber-400 pb-1">Get to know us</span>
                         <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
@@ -747,7 +810,7 @@ function App() {
         {/* Contact Section */}
         <section id="contact" className="py-16 md:py-32 bg-gradient-to-b from-gray-50 to-white relative overflow-hidden z-10">
           <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-gray-200 to-transparent" />
-          
+
           {!isMobile && (
             <motion.div
               animate={{ rotate: 360 }}
@@ -755,7 +818,7 @@ function App() {
               className="absolute -right-40 top-1/2 -translate-y-1/2 w-80 h-80 border border-gray-100 rounded-full hidden md:block"
             />
           )}
-          
+
           <div className="container mx-auto px-5 md:px-6">
             <motion.div
               initial={{ opacity: 0, y: isMobile ? 20 : 40 }}
@@ -773,15 +836,15 @@ function App() {
               >
                 <ChatIcon />
               </motion.div>
-              
+
               <h2 className="text-3xl md:text-6xl lg:text-7xl font-bold mb-4 md:mb-6">
                 {t("contact.title.1")}
                 <span className="block mt-1 md:mt-2 gradient-text">{t("contact.title.2")}</span>
               </h2>
               <p className="text-base md:text-xl text-gray-600 mb-8 md:mb-12 max-w-2xl mx-auto">{t("contact.subtitle")}</p>
-              
+
               {isMobile ? (
-                <Link to="/book" className="inline-flex items-center gap-2 text-base px-10 py-4 btn-glow text-white rounded-xl font-semibold">
+                <Link to="/book" className="inline-flex items-center gap-2 text-base px-10 py-4 btn-glow text-white rounded-xl font-semibold" data-cursor>
                   <span>Schedule a Call</span>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
@@ -789,7 +852,7 @@ function App() {
                 </Link>
               ) : (
                 <MagneticButton>
-                  <Link to="/book" className="inline-flex items-center gap-3 text-lg px-12 py-6 btn-glow text-white rounded-2xl font-semibold group">
+                  <Link to="/book" className="inline-flex items-center gap-3 text-lg px-12 py-6 btn-glow text-white rounded-2xl font-semibold group" data-cursor data-cursor-magnetic>
                     <span>Schedule a Call</span>
                     <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform duration-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
@@ -801,11 +864,11 @@ function App() {
           </div>
         </section>
 
-        {/* Footer */}
-        <footer className="py-12 md:py-20 bg-[#0a0a0a] text-white relative overflow-hidden z-10">
+        {/* Footer with Parallax */}
+        <footer ref={footerRef} className="py-12 md:py-20 bg-[#0a0a0a] text-white relative overflow-hidden z-10">
           <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent opacity-50" />
-          
-          <div className="container mx-auto px-5 md:px-6 relative z-10">
+
+          <div ref={footerInnerRef} className="container mx-auto px-5 md:px-6 relative z-10">
             <motion.div
               initial={{ opacity: 0, y: 15 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -824,7 +887,7 @@ function App() {
                   </svg>
                   Belgrade, Serbia
                 </span>
-                <a href="mailto:thirtythree.office@gmail.com" className="flex items-center gap-2 hover:text-amber-400 transition-colors duration-300">
+                <a href="mailto:thirtythree.office@gmail.com" className="flex items-center gap-2 hover:text-amber-400 transition-colors duration-300" data-cursor>
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
                   </svg>
