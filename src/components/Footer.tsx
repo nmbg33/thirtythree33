@@ -43,18 +43,20 @@ export default function Footer() {
           <div>
             <nav className="flex flex-col gap-3">
               <a
-                href="https://instagram.com"
+                href="https://instagram.com/thirtythree.agency"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-link text-lg font-bold text-[#050505]"
+                aria-label="Follow thirtythree on Instagram"
               >
                 INSTAGRAM
               </a>
               <a
-                href="https://linkedin.com"
+                href="https://www.linkedin.com/company/thirtythree-agency"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="footer-link text-lg font-bold text-[#050505]"
+                aria-label="Follow thirtythree on LinkedIn"
               >
                 LINKEDIN
               </a>
@@ -64,6 +66,7 @@ export default function Footer() {
               >
                 thirtythree.office@gmail.com
               </a>
+              <p className="text-[#050505]/60 text-xs mt-2">Belgrade, Serbia</p>
             </nav>
           </div>
         </div>

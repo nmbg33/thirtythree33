@@ -5,6 +5,7 @@ import SubpageLayout from "../components/SubpageLayout";
 import SubpageHero from "../components/SubpageHero";
 import WordFlipGSAP from "../components/WordFlipGSAP";
 import AnimatedButton from "../components/AnimatedButton";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 
@@ -76,6 +77,12 @@ const featuredProjects = [
 ];
 
 export default function Services() {
+  usePageMeta({
+    title: "Services — Brand, Web & Growth",
+    description:
+      "Brand strategy, custom web development and growth marketing. End-to-end services for brands that refuse to blend in.",
+  });
+
   const contentRef = useRef<HTMLElement>(null);
   const contentInView = useInView(contentRef, { once: true, margin: "-10%" });
 

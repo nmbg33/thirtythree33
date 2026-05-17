@@ -4,6 +4,7 @@ import SubpageLayout from "../components/SubpageLayout";
 import SubpageHero from "../components/SubpageHero";
 import WordFlipGSAP from "../components/WordFlipGSAP";
 import AnimatedButton from "../components/AnimatedButton";
+import { usePageMeta } from "../hooks/usePageMeta";
 import gsap from "gsap";
 
 const easeOutExpo = [0.22, 1, 0.36, 1] as const;
@@ -101,6 +102,12 @@ const processSteps = [
 ];
 
 export default function About() {
+  usePageMeta({
+    title: "About — Belgrade's creative powerhouse",
+    description:
+      "Founded in Belgrade, thirtythree is a team of strategists, designers and developers building brands that compete on the world stage.",
+  });
+
   const storyRef = useRef<HTMLElement>(null);
   const statsRef = useRef<HTMLElement>(null);
   const processRef = useRef<HTMLElement>(null);

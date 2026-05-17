@@ -3,10 +3,17 @@ import { motion, useInView } from "framer-motion";
 import SubpageLayout from "../components/SubpageLayout";
 import SubpageHero from "../components/SubpageHero";
 import { useI18n } from "../i18n/I18nProvider";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 
 export default function Contact() {
+  usePageMeta({
+    title: "Contact — Let's build something",
+    description:
+      "Start a project with thirtythree. Tell us about your brand, timeline and goals — we'll get back within one business day.",
+  });
+
   const { t } = useI18n();
   const formRef = useRef<HTMLElement>(null);
   const formInView = useInView(formRef, { once: true, margin: "-10%" });

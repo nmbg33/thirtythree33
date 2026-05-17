@@ -12,6 +12,7 @@ import Footer from "./components/Footer";
 import GrainOverlay from "./components/GrainOverlay";
 import LineReveal from "./components/LineReveal";
 import { useHeroParallax, useStripeParallax } from "./hooks/useHeroParallax";
+import { usePageMeta } from "./hooks/usePageMeta";
 import { useI18n } from "./i18n/I18nProvider";
 import { Link } from "react-router-dom";
 
@@ -42,6 +43,12 @@ const staggerChild: Variants = {
 function App() {
   const [isLoading, setIsLoading] = useState(true);
   const { t } = useI18n();
+
+  usePageMeta({
+    title: "thirtythree — Brand Building Agency Belgrade",
+    description:
+      "Belgrade-based brand, web and growth agency. We design distinctive identities and high-converting digital experiences for ambitious brands.",
+  });
 
   const handlePreloaderComplete = () => setIsLoading(false);
 

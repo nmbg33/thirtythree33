@@ -3,39 +3,85 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>thirtythree - Brand Building Agency Belgrade</title>
-    <meta name="description" content="Premium brand building, web development, and growth strategy agency based in Belgrade, Serbia. We create digital experiences that drive results." />
-    
-    <!-- Preconnect to Google Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    
-    <!-- Premium fonts: Inter for UI, Syne for headings, Space Grotesk for body, Bricolage Grotesque for Flat Burger -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@400;500;600;700;800&family=Bricolage+Grotesque:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <!-- Favicon - Using Flat Burger icon -->
-    <link rel="icon" type="image/png" href="/flat_burger_icon.png">
-    <link rel="apple-touch-icon" href="/flat_burger_icon.png">
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="alternate icon" href="/favicon.ico">
-    
-    <!-- Theme color for mobile browsers -->
-    <meta name="theme-color" content="#0a0a0a">
-    
+
+    <!-- Primary meta -->
+    <title>thirtythree — Brand Building Agency Belgrade</title>
+    <meta name="description" content="thirtythree is a Belgrade-based brand, web, and growth agency. We design distinctive identities and high-converting digital experiences for ambitious brands." />
+    <meta name="author" content="thirtythree" />
+    <meta name="keywords" content="brand agency Belgrade, web design Serbia, branding agency, web development Belgrade, growth strategy, digital agency Serbia" />
+    <link rel="canonical" href="https://thirtythree.agency/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="thirtythree" />
+    <meta property="og:title" content="thirtythree — Brand Building Agency Belgrade" />
+    <meta property="og:description" content="Brand, web and growth agency from Belgrade. We build distinctive brands and digital experiences that drive measurable results." />
+    <meta property="og:url" content="https://thirtythree.agency/" />
+    <meta property="og:image" content="https://thirtythree.agency/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="sr_RS" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="thirtythree — Brand Building Agency Belgrade" />
+    <meta name="twitter:description" content="Brand, web and growth agency from Belgrade. We build distinctive brands and digital experiences that drive measurable results." />
+    <meta name="twitter:image" content="https://thirtythree.agency/og-image.jpg" />
+
+    <!-- Theme color -->
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FFE500" media="(prefers-color-scheme: light)" />
+    <meta name="color-scheme" content="dark light" />
+
+    <!-- Favicons -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" href="/favicon.svg" />
+
+    <!-- Fonts: preconnect + preload critical -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&family=Syne:wght@400;500;600;700;800&display=swap" />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Structured data: Organization -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "thirtythree",
+        "description": "Brand building, web development and growth strategy agency based in Belgrade, Serbia.",
+        "url": "https://thirtythree.agency",
+        "logo": "https://thirtythree.agency/favicon.svg",
+        "email": "thirtythree.office@gmail.com",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Belgrade",
+          "addressCountry": "RS"
+        },
+        "sameAs": [
+          "https://instagram.com/thirtythree.agency",
+          "https://www.linkedin.com/company/thirtythree-agency"
+        ]
+      }
+    </script>
+
     <style>
-      /* Critical CSS for preloader - prevents flash */
-      html {
-        background: #0a0a0a;
-      }
-      body {
-        margin: 0;
-        opacity: 1;
-      }
+      /* Critical CSS to prevent flash and layout shift */
+      html { background: #0a0a0a; }
+      body { margin: 0; opacity: 1; background: #0a0a0a; }
+      #root { min-height: 100vh; }
     </style>
   </head>
 
   <body>
     <div id="root"></div>
+    <noscript>
+      <div style="padding:2rem;font-family:system-ui,sans-serif;color:#fff;background:#0a0a0a;text-align:center;">
+        This site needs JavaScript enabled to work. Please enable it in your browser settings.
+      </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

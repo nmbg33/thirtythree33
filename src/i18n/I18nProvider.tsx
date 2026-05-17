@@ -28,7 +28,7 @@ const dictEn: Dict = {
   "hero.title.1": "We build brands",
   "hero.title.2": "that grow",
   "hero.subtitle":
-    "Strategic brand building, cutting-edge web development, and growth-driven ideas that transform businesses into market leaders.",
+    "Brand strategy, web design, and growth — built end-to-end for businesses that refuse to blend in.",
   "hero.cta.primary": "Start Your Project",
 
   "services.title": "What we do",
@@ -924,7 +924,7 @@ const dictSr: Dict = {
   "hero.title.1": "Gradimo brendove",
   "hero.title.2": "koji rastu",
   "hero.subtitle":
-    "Strateška izgradnja brenda, napredan web razvoj i ideje vođene rastom koje pretvaraju biznise u lidere na tržištu.",
+    "Brend, web i rast — izgrađeno od početka do kraja za biznise koji odbijaju da se uklope u prosek.",
   "hero.cta.primary": "Započni projekat",
 
   "services.title": "Šta radimo",

@@ -6,6 +6,7 @@ import Footer from "../components/Footer";
 import CTASection from "../components/CTASection";
 import AnimatedButton from "../components/AnimatedButton";
 import LineReveal from "../components/LineReveal";
+import { usePageMeta } from "../hooks/usePageMeta";
 
 const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 
@@ -106,6 +107,12 @@ function PortfolioCard({
 }
 
 export default function Portfolio() {
+  usePageMeta({
+    title: "Work — Selected projects",
+    description:
+      "Selected case studies from thirtythree: brand identity, web design, and growth campaigns for FlatBurger, Zonex, Ember Coffee and more.",
+  });
+
   return (
     <div className="min-h-screen overflow-x-hidden bg-white">
       <Navbar />
