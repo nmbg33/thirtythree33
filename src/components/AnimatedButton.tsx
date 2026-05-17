@@ -1,163 +1,100 @@
-import React, { useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
 
 interface AnimatedButtonProps {
   children: string;
   href?: string;
   to?: string;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent) => void;
   className?: string;
-  variant?: 'primary' | 'secondary' | 'outline';
-  size?: 'sm' | 'md' | 'lg';
-  icon?: React.ReactNode;
-  iconPosition?: 'left' | 'right';
-  disabled?: boolean;
-  type?: 'button' | 'submit' | 'reset';
-  magnetic?: boolean;
+  variant?: "outline-light" | "outline-dark" | "yellow" | "white";
 }
 
+/**
+ * Premium button with character-by-character rolling text animation on hover
+ * Each character slides up revealing a shadow copy below, creating a wave effect
+ * Matches the reference site's button animation exactly
+ */
 const AnimatedButton: React.FC<AnimatedButtonProps> = ({
   children,
   href,
   to,
   onClick,
-  className = '',
-  variant = 'primary',
-  size = 'md',
-  icon,
-  iconPosition = 'right',
-  disabled = false,
-  type = 'button',
-  magnetic = true,
+  className = "",
+  variant = "outline-light",
 }) => {
   // Split text into characters for stagger animation
   const characters = useMemo(() => {
-    return children.split('').map((char, index) => ({
-      char: char === ' ' ? '\u00A0' : char, // Preserve spaces
+    return children.split("").map((char, index) => ({
+      char: char === " " ? "\u00A0" : char,
       index,
     }));
   }, [children]);
 
-  // Size classes
-  const sizeClasses = {
-    sm: 'px-4 py-2 text-sm',
-    md: 'px-6 py-3 text-base',
-    lg: 'px-8 py-4 text-lg',
-  };
-
-  // Variant classes
-  const variantClasses = {
-    primary: 'bg-gradient-to-r from-amber-500 to-orange-600 text-white hover:from-amber-400 hover:to-orange-500',
-    secondary: 'bg-zinc-900 text-white hover:bg-zinc-800',
-    outline: 'bg-transparent border-2 border-zinc-900 text-zinc-900 hover:bg-zinc-900 hover:text-white',
-  };
-
+  // Base styles matching reference
   const baseClasses = `
-    relative inline-flex items-center justify-center gap-2
-    font-semibold rounded-full overflow-hidden
-    transition-all duration-300 ease-out
-    ${sizeClasses[size]}
-    ${variantClasses[variant]}
-    ${disabled ? 'opacity-50 cursor-not-allowed' : ''}
-    ${className}
+    group relative inline-flex items-center justify-center
+    rounded-full px-8 py-3.5 text-sm font-medium uppercase tracking-[0.05em]
+    overflow-hidden transition-colors duration-300
   `.trim();
 
-  // Character animation component
-  const CharacterAnimation = () => (
-    <span className="relative inline-flex overflow-hidden h-[1.3em]">
-      {/* Original text */}
-      <span className="inline-flex">
-        {characters.map(({ char, index }) => (
-          <span
-            key={`original-${index}`}
-            className="inline-block transition-transform duration-400 ease-[cubic-bezier(0.625,0.5,0,1)] group-hover:-translate-y-[1.3em]"
-            style={{
-              transitionDelay: `${index * 0.02}s`,
-            }}
-          >
-            {char}
-          </span>
-        ))}
-      </span>
+  // Variant styles
+  const variantClasses = {
+    "outline-light": "border-[1.5px] border-white text-white",
+    "outline-dark": "border-[1.5px] border-[#050505] text-[#050505]",
+    "yellow": "bg-[#FFE500] text-[#050505] border-0",
+    "white": "bg-white text-[#050505] border-0",
+  };
 
-      {/* Clone text (appears from below) */}
-      <span className="absolute top-[1.3em] left-0 inline-flex">
-        {characters.map(({ char, index }) => (
-          <span
-            key={`clone-${index}`}
-            className="inline-block transition-transform duration-400 ease-[cubic-bezier(0.625,0.5,0,1)] group-hover:-translate-y-[1.3em]"
-            style={{
-              transitionDelay: `${index * 0.02}s`,
-            }}
-          >
-            {char}
-          </span>
-        ))}
-      </span>
+  // Character animation with text-shadow technique
+  const CharacterAnimation = () => (
+    <span className="inline-flex overflow-hidden">
+      {characters.map(({ char, index }) => (
+        <span
+          key={index}
+          className="inline-block transition-transform duration-500 group-hover:-translate-y-[1.3em] will-change-transform"
+          style={{
+            transitionTimingFunction: "cubic-bezier(0.625, 0.05, 0, 1)",
+            transitionDelay: `${index * 0.02}s`,
+            textShadow: "0 1.3em currentColor",
+          }}
+        >
+          {char}
+        </span>
+      ))}
     </span>
   );
 
-  // Content with icon
-  const content = (
-    <>
-      {icon && iconPosition === 'left' && (
-        <span className="transition-transform duration-300 group-hover:-translate-x-0.5">
-          {icon}
-        </span>
-      )}
-      <CharacterAnimation />
-      {icon && iconPosition === 'right' && (
-        <span className="transition-transform duration-300 group-hover:translate-x-0.5">
-          {icon}
-        </span>
-      )}
-    </>
-  );
-
-  // Data attributes for cursor
-  const dataAttrs = {
-    'data-cursor': true,
-    'data-cursor-magnetic': magnetic,
-  };
+  const combinedClassName = `${baseClasses} ${variantClasses[variant]} ${className}`;
 
   // Render as Link (internal)
-  if (to && !disabled) {
+  if (to) {
     return (
-      <Link
-        to={to}
-        className={`group ${baseClasses}`}
-        {...dataAttrs}
-      >
-        {content}
+      <Link to={to} className={combinedClassName} onClick={onClick}>
+        <CharacterAnimation />
       </Link>
     );
   }
 
   // Render as anchor (external)
-  if (href && !disabled) {
+  if (href) {
     return (
       <a
         href={href}
-        className={`group ${baseClasses}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        {...dataAttrs}
+        className={combinedClassName}
+        onClick={onClick}
+        target={href.startsWith("http") ? "_blank" : undefined}
+        rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
       >
-        {content}
+        <CharacterAnimation />
       </a>
     );
   }
 
   // Render as button
   return (
-    <button
-      type={type}
-      onClick={onClick}
-      disabled={disabled}
-      className={`group ${baseClasses}`}
-      {...dataAttrs}
-    >
-      {content}
+    <button className={combinedClassName} onClick={onClick}>
+      <CharacterAnimation />
     </button>
   );
 };

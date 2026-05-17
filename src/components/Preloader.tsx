@@ -1,6 +1,4 @@
-import { useEffect, useState, useRef } from "react";
-import { gsap } from "gsap";
-import { useSmoothScroll } from "../providers/SmoothScrollProvider";
+import { useEffect, useState } from "react";
 
 interface PreloaderProps {
   onComplete: () => void;
@@ -9,92 +7,31 @@ interface PreloaderProps {
 export default function Preloader({ onComplete }: PreloaderProps) {
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState<"loading" | "exiting" | "done">("loading");
-  const [animateLetters, setAnimateLetters] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const progressBarRef = useRef<HTMLDivElement>(null);
-  const progressTextRef = useRef<HTMLSpanElement>(null);
-  const { lockScroll, unlockScroll } = useSmoothScroll();
 
   useEffect(() => {
-    // Lock scroll during preloader
-    lockScroll();
+    const duration = 2000;
+    const startTime = Date.now();
 
-    // Check if mobile
-    const isMobile = window.innerWidth < 768;
+    const animate = () => {
+      const elapsed = Date.now() - startTime;
+      const newProgress = Math.min(100, Math.round((elapsed / duration) * 100));
+      setProgress(newProgress);
 
-    // Check reduced motion preference
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    setTimeout(() => setAnimateLetters(true), 50);
-
-    // GSAP progress animation for smoother counting
-    const totalDuration = isMobile ? 1.2 : 1.6;
-
-    if (!prefersReducedMotion && progressBarRef.current && progressTextRef.current) {
-      const progressObj = { value: 0 };
-
-      gsap.to(progressObj, {
-        value: 100,
-        duration: totalDuration,
-        ease: "power2.inOut",
-        onUpdate: () => {
-          const val = Math.round(progressObj.value);
-          setProgress(val);
-          if (progressBarRef.current) {
-            progressBarRef.current.style.width = `${val}%`;
-          }
-          if (progressTextRef.current) {
-            progressTextRef.current.textContent = `${val}%`;
-          }
-        },
-        onComplete: () => {
-          setPhase("exiting");
-
-          // Exit animation
-          if (containerRef.current) {
-            gsap.to(containerRef.current, {
-              opacity: 0,
-              duration: 0.4,
-              ease: "power2.out",
-              onComplete: () => {
-                setPhase("done");
-                unlockScroll();
-                onComplete();
-              },
-            });
-          } else {
-            setTimeout(() => {
-              setPhase("done");
-              unlockScroll();
-              onComplete();
-            }, 400);
-          }
-        },
-      });
-    } else {
-      // Fallback for reduced motion
-      const steps = 100;
-      const intervalTime = (totalDuration * 1000) / steps;
-      let currentProgress = 0;
-
-      const interval = setInterval(() => {
-        currentProgress += 1;
-        setProgress(currentProgress);
-
-        if (currentProgress >= 100) {
-          clearInterval(interval);
+      if (newProgress < 100) {
+        requestAnimationFrame(animate);
+      } else {
+        setTimeout(() => {
           setPhase("exiting");
           setTimeout(() => {
             setPhase("done");
-            unlockScroll();
             onComplete();
-          }, 400);
-        }
-      }, intervalTime);
+          }, 600);
+        }, 200);
+      }
+    };
 
-      return () => clearInterval(interval);
-    }
-  }, [onComplete, lockScroll, unlockScroll]);
+    requestAnimationFrame(animate);
+  }, [onComplete]);
 
   if (phase === "done") return null;
 
@@ -102,53 +39,26 @@ export default function Preloader({ onComplete }: PreloaderProps) {
 
   return (
     <div
-      ref={containerRef}
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 999999,
-        backgroundColor: "#030303",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "flex-start",
-        paddingTop: "15vh",
-        opacity: 1,
-      }}
+      className={`fixed inset-0 z-[999999] flex flex-col items-center justify-center transition-all duration-600 ${
+        phase === "exiting" ? "opacity-0 scale-105" : "opacity-100 scale-100"
+      }`}
+      style={{ backgroundColor: "#1a1a1a" }}
     >
-      {/* Background glow */}
-      <div
-        style={{
-          position: "absolute",
-          top: 0,
-          left: "50%",
-          transform: "translateX(-50%)",
-          width: "80vw",
-          height: "50vh",
-          background:
-            "radial-gradient(ellipse at 50% 0%, rgba(251,146,60,0.1) 0%, transparent 60%)",
-          pointerEvents: "none",
-        }}
-      />
-
-      {/* Logo - AT TOP */}
-      <div style={{ overflow: "hidden", marginBottom: "3rem" }}>
-        <div style={{ display: "flex", justifyContent: "center" }}>
+      {/* Logo with staggered letter animation */}
+      <div className="relative mb-8 overflow-hidden">
+        <div className="flex justify-center">
           {letters.map((letter, i) => (
             <span
               key={i}
+              className="inline-block font-bold text-white"
               style={{
-                display: "inline-block",
                 fontSize: "clamp(2.5rem, 10vw, 5rem)",
-                fontWeight: 700,
-                color: "#fff",
-                fontFamily: "'Syne', system-ui, sans-serif",
+                fontFamily: "'Inter', system-ui, sans-serif",
                 letterSpacing: "-0.02em",
-                transform: animateLetters ? "translateY(0)" : "translateY(-100%)",
-                opacity: animateLetters ? 1 : 0,
-                transition: `transform 0.7s cubic-bezier(0.16, 1, 0.3, 1) ${
-                  i * 0.04
-                }s, opacity 0.5s ease ${i * 0.04}s`,
+                animation: `letter-reveal 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards`,
+                animationDelay: `${0.1 + i * 0.05}s`,
+                opacity: 0,
+                transform: "translateY(40px)",
               }}
             >
               {letter}
@@ -157,88 +67,41 @@ export default function Preloader({ onComplete }: PreloaderProps) {
         </div>
       </div>
 
-      {/* Progress bar - SMOOTH with GSAP */}
-      <div style={{ width: "min(200px, 60vw)" }}>
+      {/* Progress bar */}
+      <div className="w-[min(280px,70vw)]">
         <div
-          style={{
-            height: "2px",
-            backgroundColor: "rgba(255,255,255,0.08)",
-            borderRadius: "2px",
-            overflow: "hidden",
-          }}
+          className="h-[1px] overflow-hidden"
+          style={{ backgroundColor: "rgba(255,255,255,0.1)" }}
         >
           <div
-            ref={progressBarRef}
+            className="h-full transition-all duration-100 ease-out"
             style={{
-              height: "100%",
               width: `${progress}%`,
-              background: "linear-gradient(90deg, #f59e0b, #ea580c)",
-              borderRadius: "2px",
+              background: "#FFE500",
             }}
           />
         </div>
         <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginTop: "0.75rem",
-            fontSize: "0.7rem",
-            fontFamily: "monospace",
-            color: "rgba(255,255,255,0.3)",
-          }}
+          className="flex justify-between mt-3 text-xs uppercase tracking-widest"
+          style={{ fontFamily: "'Inter', monospace" }}
         >
-          <span>LOADING</span>
-          <span ref={progressTextRef} style={{ color: "#f59e0b" }}>
-            {progress}%
-          </span>
+          <span style={{ color: "rgba(255,255,255,0.3)" }}>Loading</span>
+          <span style={{ color: "rgba(255,255,255,0.6)", fontWeight: 500 }}>{progress}%</span>
         </div>
       </div>
 
-      {/* Corner decorations */}
-      <div
-        style={{
-          position: "absolute",
-          top: "20px",
-          left: "20px",
-          width: "30px",
-          height: "30px",
-          borderLeft: "2px solid rgba(245,158,11,0.2)",
-          borderTop: "2px solid rgba(245,158,11,0.2)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          top: "20px",
-          right: "20px",
-          width: "30px",
-          height: "30px",
-          borderRight: "2px solid rgba(245,158,11,0.2)",
-          borderTop: "2px solid rgba(245,158,11,0.2)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          bottom: "20px",
-          left: "20px",
-          width: "30px",
-          height: "30px",
-          borderLeft: "2px solid rgba(245,158,11,0.2)",
-          borderBottom: "2px solid rgba(245,158,11,0.2)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          bottom: "20px",
-          right: "20px",
-          width: "30px",
-          height: "30px",
-          borderRight: "2px solid rgba(245,158,11,0.2)",
-          borderBottom: "2px solid rgba(245,158,11,0.2)",
-        }}
-      />
+      <style>{`
+        @keyframes letter-reveal {
+          from {
+            opacity: 0;
+            transform: translateY(40px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+      `}</style>
     </div>
   );
 }

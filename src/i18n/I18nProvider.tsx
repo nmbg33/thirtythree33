@@ -18,8 +18,11 @@ const dictEn: Dict = {
   "nav.strategy": "Strategy",
   "nav.about": "About",
   "nav.contact": "Contact",
+  "nav.work": "Work",
   "nav.faq": "FAQ",
   "nav.book": "Book a Call",
+
+  "footer.tagline": "Belgrade-based brand building agency crafting distinctive identities and digital experiences.",
 
   "hero.badge": "Belgrade-based brand agency",
   "hero.title.1": "We build brands",
@@ -78,6 +81,8 @@ const dictEn: Dict = {
   "contact.form.company": "Company",
   "contact.form.details": "Project Details",
   "contact.form.submit": "Schedule a Meeting",
+  "contact.cta1": "Get In Touch",
+  "contact.cta2": "Book A Call",
 
   "book.title": "Book a call",
   "book.lead":
@@ -909,8 +914,11 @@ const dictSr: Dict = {
   "nav.strategy": "Strategija",
   "nav.about": "O nama",
   "nav.contact": "Kontakt",
+  "nav.work": "Radovi",
   "nav.faq": "Pitanja",
   "nav.book": "Zakaži poziv",
+
+  "footer.tagline": "Beogradska agencija za brendiranje koja kreira prepoznatljive identitete i digitalna iskustva.",
 
   "hero.badge": "Agencija za brend sa sedištem u Beogradu",
   "hero.title.1": "Gradimo brendove",
@@ -969,6 +977,8 @@ const dictSr: Dict = {
   "contact.form.company": "Kompanija",
   "contact.form.details": "Detalji projekta",
   "contact.form.submit": "Zakaži sastanak",
+  "contact.cta1": "Kontaktiraj nas",
+  "contact.cta2": "Zakaži poziv",
 
   "book.title": "Zakaži poziv",
   "book.lead":

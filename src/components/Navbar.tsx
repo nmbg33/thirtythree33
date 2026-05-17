@@ -1,28 +1,50 @@
-import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useI18n } from "../i18n/I18nProvider";
+
+function CharCascadeText({ text }: { text: string }) {
+  const chars = useMemo(
+    () =>
+      text.split("").map((c, i) => ({
+        char: c === " " ? "\u00A0" : c,
+        index: i,
+      })),
+    [text]
+  );
+
+  return (
+    <span className="inline-flex overflow-hidden">
+      {chars.map(({ char, index }) => (
+        <span
+          key={index}
+          className="inline-block transition-transform duration-500 group-hover:-translate-y-[1.3em] will-change-transform"
+          style={{
+            transitionTimingFunction: "cubic-bezier(0.625, 0.05, 0, 1)",
+            transitionDelay: `${index * 0.02}s`,
+            textShadow: "0 1.3em currentColor",
+          }}
+        >
+          {char}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 export default function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
-  const { t, lang, setLang } = useI18n();
-  const navigate = useNavigate();
-  const location = useLocation();
   const scrollRaf = useRef<number | null>(null);
   const lastScrolled = useRef(false);
+  const { lang, setLang, t } = useI18n();
 
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-
     const handleScroll = () => {
       if (scrollRaf.current !== null) return;
       scrollRaf.current = window.requestAnimationFrame(() => {
         scrollRaf.current = null;
-        const nextScrolled = window.scrollY > 20;
+        const nextScrolled = window.scrollY > 100;
         if (lastScrolled.current !== nextScrolled) {
           lastScrolled.current = nextScrolled;
           setIsScrolled(nextScrolled);
@@ -30,118 +52,96 @@ export default function Navbar() {
       });
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
-    
+
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", checkMobile);
       if (scrollRaf.current !== null) {
         window.cancelAnimationFrame(scrollRaf.current);
       }
     };
   }, []);
 
-  const navItems: Array<{ label: string; id?: string; to?: string }> = [
-    { label: t("nav.services"), id: "services" },
-    { label: t("nav.strategy"), id: "strategy" },
-    { label: "Portfolio", to: "/portfolio" },
-    { label: t("nav.about"), id: "about" },
-    { label: t("nav.contact"), id: "contact" },
-  ];
-
-  const faqLabel = t("nav.faq");
-
-  const handleNavClick = (id: string) => {
-    setIsMobileMenuOpen(false);
-    const go = () => {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-    if (location.pathname !== "/") {
-      navigate("/");
-      setTimeout(go, 50);
+  useEffect(() => {
+    if (isMobileMenuOpen) {
+      document.body.style.overflow = "hidden";
     } else {
-      go();
+      document.body.style.overflow = "";
     }
-  };
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isMobileMenuOpen]);
+
+  const navItems: Array<{ label: string; id?: string; to?: string }> = [
+    { label: t("nav.services").toUpperCase(), to: "/services" },
+    { label: t("nav.work").toUpperCase(), to: "/portfolio" },
+    { label: t("nav.about").toUpperCase(), to: "/about" },
+  ];
 
   return (
     <>
       <motion.nav
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.8, delay: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
-        className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
+        transition={{ duration: 0.8, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
           isScrolled
-            ? "py-3 md:py-4 bg-white/90 backdrop-blur-lg border-b border-gray-200/50 shadow-sm"
-            : "py-4 md:py-6 bg-transparent"
+            ? "bg-white/95 backdrop-blur-xl"
+            : "bg-transparent"
         }`}
       >
-        <div className="container mx-auto px-5 md:px-6">
-          <div className="flex items-center justify-between">
-            <Link to="/" className="text-xl md:text-2xl font-bold tracking-tight">
-              <span className="bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+        <div className={`transition-all duration-300 ${isScrolled ? "py-3 md:py-4" : "py-5 md:py-6"}`}>
+          <div className="max-w-[1400px] mx-auto px-5 md:px-8 lg:px-16">
+            <div className="flex items-center justify-between">
+              <Link
+                to="/"
+                className={`text-xl md:text-2xl font-bold tracking-tight transition-colors duration-500 ${
+                  isScrolled ? "text-[#050505]" : "text-white"
+                }`}
+              >
                 thirtythree
-              </span>
-            </Link>
+              </Link>
 
-            <div className="hidden md:flex items-center space-x-1">
-              {navItems.map((item) => (
-                item.to ? (
+              <div className="hidden md:flex items-center gap-2">
+                {navItems.map((item) => (
                   <Link
                     key={item.to}
-                    to={item.to}
-                    className="relative px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors duration-300"
+                    to={item.to!}
+                    className={`group nav-pill ${isScrolled ? "nav-pill-dark" : "nav-pill-light"}`}
                   >
-                    {item.label}
+                    <CharCascadeText text={item.label} />
                   </Link>
-                ) : (
+                ))}
+
+                <div className={`flex items-center gap-1 text-sm font-medium tracking-wide ml-2 ${
+                  isScrolled ? "text-[#050505]" : "text-white"
+                }`}>
                   <button
-                    key={item.id}
-                    onClick={() => handleNavClick(item.id!)}
-                    className="relative px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors duration-300"
+                    onClick={() => setLang("en")}
+                    className={`transition-opacity duration-300 ${
+                      lang === "en" ? "opacity-100" : "opacity-40 hover:opacity-70"
+                    }`}
                   >
-                    {item.label}
+                    EN
                   </button>
-                )
-              ))}
-              <Link
-                to="/faq"
-                className="relative px-4 py-2 text-gray-600 hover:text-gray-900 transition-colors duration-300"
-              >
-                {faqLabel}
-              </Link>
-            </div>
+                  <span className="opacity-30">/</span>
+                  <button
+                    onClick={() => setLang("sr")}
+                    className={`transition-opacity duration-300 ${
+                      lang === "sr" ? "opacity-100" : "opacity-40 hover:opacity-70"
+                    }`}
+                  >
+                    SR
+                  </button>
+                </div>
 
-            <div className="flex items-center gap-2 md:gap-3">
-              <div className="hidden md:flex items-center rounded-lg overflow-hidden border border-gray-200 bg-white/50">
-                <button
-                  onClick={() => setLang("en")}
-                  className={`px-3 py-1.5 text-sm font-medium transition-all duration-300 ${
-                    lang === "en"
-                      ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white"
-                      : "text-gray-600"
-                  }`}
+                <Link
+                  to="/contact"
+                  className="group nav-pill nav-pill-yellow ml-2"
                 >
-                  EN
-                </button>
-                <button
-                  onClick={() => setLang("sr")}
-                  className={`px-3 py-1.5 text-sm font-medium transition-all duration-300 ${
-                    lang === "sr"
-                      ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white"
-                      : "text-gray-600"
-                  }`}
-                >
-                  SR
-                </button>
+                  <CharCascadeText text={t("nav.contact").toUpperCase()} />
+                </Link>
               </div>
-
-              <Link
-                to="/book"
-                className="hidden md:flex items-center gap-2 px-5 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors duration-300 font-medium text-sm"
-              >
-                {t("nav.book")}
-              </Link>
 
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
@@ -151,17 +151,23 @@ export default function Navbar() {
                 <motion.span
                   animate={isMobileMenuOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
                   transition={{ duration: 0.25 }}
-                  className="w-5 h-0.5 bg-gray-900 rounded-full"
+                  className={`w-6 h-0.5 rounded-full transition-colors duration-300 ${
+                    isScrolled || isMobileMenuOpen ? "bg-[#050505]" : "bg-white"
+                  }`}
                 />
                 <motion.span
                   animate={isMobileMenuOpen ? { opacity: 0 } : { opacity: 1 }}
                   transition={{ duration: 0.15 }}
-                  className="w-5 h-0.5 bg-gray-900 rounded-full"
+                  className={`w-6 h-0.5 rounded-full transition-colors duration-300 ${
+                    isScrolled || isMobileMenuOpen ? "bg-[#050505]" : "bg-white"
+                  }`}
                 />
                 <motion.span
                   animate={isMobileMenuOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }}
                   transition={{ duration: 0.25 }}
-                  className="w-5 h-0.5 bg-gray-900 rounded-full"
+                  className={`w-6 h-0.5 rounded-full transition-colors duration-300 ${
+                    isScrolled || isMobileMenuOpen ? "bg-[#050505]" : "bg-white"
+                  }`}
                 />
               </button>
             </div>
@@ -175,51 +181,38 @@ export default function Navbar() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-30 md:hidden pt-20 bg-white"
+            transition={{ duration: 0.3 }}
+            className="fixed inset-0 z-40 md:hidden bg-white"
           >
-            <div className="container mx-auto px-5 py-6">
+            <div className="flex flex-col h-full pt-24 px-6">
               <div className="flex flex-col gap-1">
                 {navItems.map((item, index) => (
-                  item.to ? (
-                    <motion.div
-                      key={item.to}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.2, delay: index * 0.05 }}
-                    >
-                      <Link
-                        to={item.to}
-                        onClick={() => setIsMobileMenuOpen(false)}
-                        className="block text-left px-3 py-4 text-xl font-semibold text-gray-900 active:text-amber-500 border-b border-gray-100"
-                      >
-                        {item.label}
-                      </Link>
-                    </motion.div>
-                  ) : (
-                    <motion.button
-                      key={item.id}
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: 0.2, delay: index * 0.05 }}
-                      onClick={() => handleNavClick(item.id!)}
-                      className="text-left px-3 py-4 text-xl font-semibold text-gray-900 active:text-amber-500 border-b border-gray-100"
+                  <motion.div
+                    key={item.to}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: index * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <Link
+                      to={item.to!}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="block py-4 text-4xl font-semibold text-[#050505] uppercase tracking-tight border-b border-black/5"
                     >
                       {item.label}
-                    </motion.button>
-                  )
+                    </Link>
+                  </motion.div>
                 ))}
                 <motion.div
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.2, delay: navItems.length * 0.05 }}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: navItems.length * 0.08, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <Link
-                    to="/faq"
+                    to="/contact"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="block px-3 py-4 text-xl font-semibold text-gray-900 active:text-amber-500 border-b border-gray-100"
+                    className="block py-4 text-4xl font-semibold text-[#050505] uppercase tracking-tight border-b border-black/5"
                   >
-                    {faqLabel}
+                    {t("nav.contact").toUpperCase()}
                   </Link>
                 </motion.div>
               </div>
@@ -227,25 +220,22 @@ export default function Navbar() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.2, delay: 0.25 }}
-                className="mt-6 flex items-center gap-3"
+                transition={{ duration: 0.5, delay: 0.35 }}
+                className="flex items-center gap-4 py-6"
               >
                 <button
                   onClick={() => setLang("en")}
-                  className={`px-4 py-2 rounded-lg font-medium text-sm ${
-                    lang === "en"
-                      ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white"
-                      : "bg-gray-100 text-gray-600"
+                  className={`text-lg font-medium transition-opacity duration-300 ${
+                    lang === "en" ? "opacity-100 text-[#050505]" : "opacity-40 text-[#050505]"
                   }`}
                 >
                   English
                 </button>
+                <span className="text-[#050505]/30">|</span>
                 <button
                   onClick={() => setLang("sr")}
-                  className={`px-4 py-2 rounded-lg font-medium text-sm ${
-                    lang === "sr"
-                      ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white"
-                      : "bg-gray-100 text-gray-600"
+                  className={`text-lg font-medium transition-opacity duration-300 ${
+                    lang === "sr" ? "opacity-100 text-[#050505]" : "opacity-40 text-[#050505]"
                   }`}
                 >
                   Srpski
@@ -255,15 +245,15 @@ export default function Navbar() {
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
-                transition={{ duration: 0.2, delay: 0.3 }}
-                className="mt-6"
+                transition={{ duration: 0.5, delay: 0.4 }}
+                className="mt-auto mb-8"
               >
                 <Link
-                  to="/book"
+                  to="/contact"
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-2 w-full py-4 bg-gradient-to-r from-amber-400 to-orange-500 text-white rounded-xl font-semibold"
+                  className="flex items-center justify-center w-full py-4 bg-[#FFE500] text-[#050505] font-semibold text-base uppercase tracking-wide rounded-full"
                 >
-                  {t("nav.book")}
+                  {t("hero.cta.primary")}
                 </Link>
               </motion.div>
             </div>

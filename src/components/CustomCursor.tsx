@@ -8,7 +8,7 @@ interface CustomCursorProps {
 }
 
 const CustomCursor: React.FC<CustomCursorProps> = ({
-  color = '#ffffff',
+  color = '#FFE500',
   size = 20,
   hoverSize = 60,
 }) => {
@@ -188,7 +188,7 @@ const CustomCursor: React.FC<CustomCursorProps> = ({
       {/* Cursor ring (follows with delay) */}
       <div
         ref={cursorRingRef}
-        className="fixed top-0 left-0 pointer-events-none z-[9998] rounded-full border border-white/30"
+        className="fixed top-0 left-0 pointer-events-none z-[9998] rounded-full border border-[#FFE500]/30"
         style={{
           width: 40,
           height: 40,

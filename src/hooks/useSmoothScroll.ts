@@ -1,6 +1,3 @@
-import { useContext, createContext } from 'react';
-import Lenis from 'lenis';
-
 // Re-export the hook from the provider for convenience
 export { useSmoothScroll } from '../providers/SmoothScrollProvider';
 
