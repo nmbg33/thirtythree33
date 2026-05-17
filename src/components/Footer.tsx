@@ -1,11 +1,16 @@
 import { Link } from "react-router-dom";
 import { useI18n } from "../i18n/I18nProvider";
+import SmartImage from "./SmartImage";
+import LiveTime from "./LiveTime";
 
 export default function Footer() {
   const { t } = useI18n();
 
   return (
-    <footer className="py-16 md:py-20 bg-[#FFE500]">
+    <footer className="py-16 md:py-20 bg-[#FFE500]" aria-labelledby="footer-heading">
+      <h2 id="footer-heading" className="sr-only">
+        Site footer
+      </h2>
       <div className="max-w-[1400px] mx-auto px-5 md:px-8 lg:px-16">
         <div className="grid md:grid-cols-3 gap-12 md:gap-8 mb-16">
           {/* Logo */}
@@ -67,6 +72,9 @@ export default function Footer() {
                 thirtythree.office@gmail.com
               </a>
               <p className="text-[#050505]/60 text-xs mt-2">Belgrade, Serbia</p>
+              <div className="mt-2">
+                <LiveTime />
+              </div>
             </nav>
           </div>
         </div>
@@ -75,10 +83,11 @@ export default function Footer() {
         <div className="pt-8 border-t border-[#050505]/10 flex flex-col md:flex-row justify-between items-end gap-6">
           {/* Photo */}
           <div className="w-[140px] md:w-[160px] h-[100px] md:h-[120px] rounded-lg overflow-hidden order-2 md:order-1">
-            <img
-              src="/Flat%20burger%20slike/DSC_2684.JPEG"
+            <SmartImage
+              slug="dsc-2684"
               alt=""
-              className="w-full h-full object-cover"
+              sizes="(min-width: 768px) 160px, 140px"
+              className="w-full h-full"
             />
           </div>
 

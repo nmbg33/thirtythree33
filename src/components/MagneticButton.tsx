@@ -1,65 +1,84 @@
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
-import { useRef, ReactNode } from "react";
+import { ReactNode, useEffect, useRef } from "react";
+import { gsap } from "../lib/gsap";
 
 interface MagneticButtonProps {
   children: ReactNode;
   className?: string;
-  onClick?: () => void;
+  /** 0..1 — how strongly element pulls toward cursor. Default 0.3 */
+  strength?: number;
+  /** Bounding-box radius in px outside element where magnet engages */
+  padding?: number;
+  as?: "div" | "span";
 }
 
+/**
+ * GPU-friendly magnetic wrapper.
+ * Uses GSAP quickTo for translate + elastic release on leave.
+ * No React re-renders during pointermove.
+ *
+ * Skipped on touch/coarse pointers and reduced-motion.
+ */
 export default function MagneticButton({
   children,
   className = "",
-  onClick,
+  strength = 0.3,
+  padding = 24,
+  as = "div",
 }: MagneticButtonProps) {
-  const ref = useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement | HTMLSpanElement>(null);
 
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-  const springConfig = { stiffness: 150, damping: 15 };
-  const springX = useSpring(x, springConfig);
-  const springY = useSpring(y, springConfig);
+    const xTo = gsap.quickTo(el, "x", { duration: 0.45, ease: "power3.out" });
+    const yTo = gsap.quickTo(el, "y", { duration: 0.45, ease: "power3.out" });
 
-  const rotateX = useTransform(springY, [-50, 50], [10, -10]);
-  const rotateY = useTransform(springX, [-50, 50], [-10, 10]);
+    const onMove = (e: PointerEvent) => {
+      const rect = el.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      const maxX = rect.width / 2 + padding;
+      const maxY = rect.height / 2 + padding;
+      if (Math.abs(dx) > maxX || Math.abs(dy) > maxY) {
+        xTo(0);
+        yTo(0);
+        return;
+      }
+      xTo(dx * strength);
+      yTo(dy * strength);
+    };
 
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!ref.current) return;
+    const onLeave = () => {
+      gsap.to(el, {
+        x: 0,
+        y: 0,
+        duration: 0.7,
+        ease: "elastic.out(1, 0.4)",
+      });
+    };
 
-    const rect = ref.current.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerleave", onLeave);
 
-    const distanceX = e.clientX - centerX;
-    const distanceY = e.clientY - centerY;
+    return () => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerleave", onLeave);
+      gsap.killTweensOf(el);
+    };
+  }, [strength, padding]);
 
-    x.set(distanceX * 0.3);
-    y.set(distanceY * 0.3);
-  };
-
-  const handleMouseLeave = () => {
-    x.set(0);
-    y.set(0);
-  };
-
+  const Tag = as;
   return (
-    <motion.div
-      ref={ref}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      onClick={onClick}
-      style={{
-        x: springX,
-        y: springY,
-        rotateX,
-        rotateY,
-      }}
-      className={`perspective-1000 ${className}`}
+    <Tag
+      ref={ref as React.RefObject<HTMLDivElement & HTMLSpanElement>}
+      className={`inline-block will-change-transform ${className}`}
     >
       {children}
-    </motion.div>
+    </Tag>
   );
 }
-
-

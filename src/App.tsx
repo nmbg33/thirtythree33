@@ -2,16 +2,20 @@ import { useState, useRef, useEffect } from "react";
 import { motion, useInView, Variants } from "framer-motion";
 import Navbar from "./components/Navbar";
 import Preloader from "./components/Preloader";
-import ClipRevealText from "./components/ClipRevealText";
+import BlurRevealText from "./components/BlurRevealText";
+import HeroScrollHint from "./components/HeroScrollHint";
+import SectionLabel from "./components/SectionLabel";
 import WordFlipGSAP from "./components/WordFlipGSAP";
 import AnimatedButton from "./components/AnimatedButton";
 import TestimonialsGSAP from "./components/TestimonialsGSAP";
 import InlineImageManifesto from "./components/InlineImageManifesto";
 import PhotoStrip from "./components/PhotoStrip";
 import Footer from "./components/Footer";
+import SmartImage from "./components/SmartImage";
 import GrainOverlay from "./components/GrainOverlay";
 import LineReveal from "./components/LineReveal";
 import { useHeroParallax, useStripeParallax } from "./hooks/useHeroParallax";
+import { useInlineImageParallax } from "./hooks/useInlineImageParallax";
 import { usePageMeta } from "./hooks/usePageMeta";
 import { useI18n } from "./i18n/I18nProvider";
 import { Link } from "react-router-dom";
@@ -48,6 +52,52 @@ function App() {
     title: "thirtythree — Brand Building Agency Belgrade",
     description:
       "Belgrade-based brand, web and growth agency. We design distinctive identities and high-converting digital experiences for ambitious brands.",
+    ogImage: "/og-image.jpg",
+    jsonLd: [
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        name: "thirtythree",
+        url: "https://thirtythree.agency",
+        potentialAction: {
+          "@type": "SearchAction",
+          target: "https://thirtythree.agency/portfolio?q={search_term_string}",
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfessionalService",
+        name: "thirtythree",
+        image: "https://thirtythree.agency/og-image.jpg",
+        url: "https://thirtythree.agency",
+        telephone: "",
+        email: "thirtythree.office@gmail.com",
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Belgrade",
+          addressCountry: "RS",
+        },
+        areaServed: "Worldwide",
+        priceRange: "€€€",
+        sameAs: [
+          "https://instagram.com/thirtythree.agency",
+          "https://www.linkedin.com/company/thirtythree-agency",
+        ],
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "Selected work",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, url: "https://thirtythree.agency/portfolio/flatburger", name: "FlatBurger" },
+          { "@type": "ListItem", position: 2, url: "https://thirtythree.agency/portfolio/zonex", name: "Zonex" },
+          { "@type": "ListItem", position: 3, url: "https://thirtythree.agency/portfolio/ember-coffee-house", name: "Ember Coffee" },
+          { "@type": "ListItem", position: 4, url: "https://thirtythree.agency/portfolio/studio-norma", name: "Studio Norma" },
+          { "@type": "ListItem", position: 5, url: "https://thirtythree.agency/portfolio/pulse-campaign", name: "Pulse Campaign" },
+        ],
+      },
+    ],
   });
 
   const handlePreloaderComplete = () => setIsLoading(false);
@@ -61,6 +111,7 @@ function App() {
   // GSAP scroll-linked hero parallax
   useHeroParallax(".hero-bg-image", ".hero-section");
   useStripeParallax(".stripe-container");
+  useInlineImageParallax(".inline-image");
 
   const services = [
     {
@@ -123,13 +174,20 @@ function App() {
       <div className="min-h-screen overflow-x-hidden">
         <GrainOverlay />
         <Navbar />
+        <main id="main" tabIndex={-1} className="focus:outline-none">
 
         {/* ============ HERO ============ */}
         <section className="hero-section relative h-screen flex items-center justify-center overflow-hidden">
           <div className="absolute inset-0 z-0">
             <img
-              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1920&h=1080&fit=crop&q=80"
+              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1600&h=900&fit=crop&q=75"
+              srcSet="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=960&h=540&fit=crop&q=70 960w, https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1600&h=900&fit=crop&q=75 1600w, https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=1920&h=1080&fit=crop&q=78 1920w"
+              sizes="100vw"
               alt=""
+              loading="eager"
+              decoding="sync"
+              // @ts-expect-error fetchpriority is not yet in React TS lib
+              fetchpriority="high"
               className="hero-bg-image w-full h-full object-cover"
             />
             <div className="absolute inset-0 hero-overlay" />
@@ -138,7 +196,7 @@ function App() {
           <div className="relative z-10 text-center px-6 max-w-[1100px]">
             <h1 className="text-[clamp(3rem,9vw,7rem)] font-medium uppercase tracking-[-0.02em] leading-[0.9] text-white text-center mb-8">
               {!isLoading && (
-                <ClipRevealText text="We Build Brands That Grow" delay={0.4} stagger={0.08} />
+                <BlurRevealText text="We Build Brands That Grow" delay={0.3} stagger={0.07} />
               )}
             </h1>
 
@@ -161,11 +219,14 @@ function App() {
               </AnimatedButton>
             </motion.div>
           </div>
+
+          <HeroScrollHint />
         </section>
 
         {/* ============ DIAGONAL STRIPES (GSAP scroll-linked) ============ */}
         <div className="stripe-container relative -mt-[14px] z-10 bg-white">
           <div className="hero-mask-bar w-full h-[3px] bg-white" style={{ transform: "skewY(-1.5deg)" }} />
+          <div className="hero-mask-bar w-full h-[2px] bg-[#FFE500]" style={{ transform: "skewY(-1.5deg)" }} />
           <div className="hero-mask-bar w-full h-[5px] bg-white mt-[2px]" style={{ transform: "skewY(-1.5deg)" }} />
           <div className="hero-mask-bar w-full h-[7px] bg-white mt-[2px]" style={{ transform: "skewY(-1.5deg)" }} />
         </div>
@@ -213,10 +274,11 @@ function App() {
             viewport={{ once: true }}
             transition={{ duration: 0.8, ease: easeOutExpo }}
           >
-            <img
-              src="/Flat%20burger%20slike/IMG_6136.JPG"
+            <SmartImage
+              slug="img-6136"
               alt="Flat Burger"
-              className="w-full h-full object-cover"
+              sizes="(min-width: 768px) 200px, 180px"
+              className="w-full h-full"
             />
           </motion.div>
           <motion.div
@@ -248,9 +310,8 @@ function App() {
                 animate={aboutInView ? "animate" : "initial"}
                 variants={staggerContainer}
               >
-                <motion.div variants={staggerChild} className="flex items-center gap-3 mb-6">
-                  <span className="w-2 h-2 bg-[#FFE500] rounded-full" />
-                  <span className="text-xs uppercase tracking-tight text-neutral-500">About us</span>
+                <motion.div variants={staggerChild} className="mb-6">
+                  <SectionLabel number="02" label="About us" />
                 </motion.div>
 
                 <LineReveal tag="h2" className="font-serif text-[clamp(2rem,4vw,3rem)] text-[#050505] mb-8 leading-tight">
@@ -279,10 +340,11 @@ function App() {
                 animate={aboutInView ? { opacity: 1, y: 0 } : {}}
                 transition={{ duration: 0.9, delay: 0.2, ease: easeOutExpo }}
               >
-                <img
-                  src="/Flat%20burger%20slike/IMG_1642.JPG"
+                <SmartImage
+                  slug="img-1642"
                   alt="Flat Burger Belgrade"
-                  className="w-full h-auto object-cover"
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                  className="w-full h-auto"
                 />
               </motion.div>
             </div>
@@ -293,10 +355,7 @@ function App() {
         <section id="work" className="py-24 md:py-40 bg-white">
           <div className="max-w-[1400px] mx-auto px-5 md:px-8 lg:px-16">
             <div className="mb-16 md:mb-24">
-              <div className="flex items-center gap-3 mb-6">
-                <span className="w-2 h-2 bg-blue-500 rounded-full" />
-                <span className="text-xs uppercase tracking-tight text-neutral-500">Our Proud Selection</span>
-              </div>
+              <SectionLabel number="03" label="Selected work" dotColor="#3B82F6" className="mb-6" />
               <LineReveal tag="p" className="font-serif text-[clamp(1.5rem,3vw,2rem)] text-[#050505] max-w-2xl leading-relaxed">
                 <span className="block overflow-hidden">
                   <span className="reveal-line block">The best work is born out of collaboration.</span>
@@ -337,10 +396,7 @@ function App() {
             <div className="grid md:grid-cols-[1fr_280px] gap-12 items-start">
               <div>
                 <div className="mb-16">
-                  <div className="flex items-center gap-3 mb-6">
-                    <span className="w-2 h-2 bg-[#FFE500] rounded-full" />
-                    <span className="text-xs uppercase tracking-tight text-neutral-500">What we offer</span>
-                  </div>
+                  <SectionLabel number="04" label="What we offer" className="mb-6" />
                   <LineReveal tag="p" className="font-serif text-[clamp(1.3rem,2.5vw,1.8rem)] text-[#050505] max-w-[700px] leading-relaxed">
                     <span className="block overflow-hidden">
                       <span className="reveal-line block">Whether your goal is to build a powerful brand,</span>
@@ -392,10 +448,11 @@ function App() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.9, delay: 0.2, ease: easeOutExpo }}
               >
-                <img
-                  src="/Flat%20burger%20slike/DSC_2577.JPEG"
+                <SmartImage
+                  slug="dsc-2577"
                   alt="Flat Burger preparation"
-                  className="w-full h-auto object-cover rounded-xl"
+                  sizes="(min-width: 768px) 280px, 100vw"
+                  className="w-full h-auto rounded-xl"
                 />
               </motion.div>
             </div>
@@ -423,18 +480,20 @@ function App() {
             >
               The future of brand is{" "}
               <span className="inline-image mx-2 w-[100px] md:w-[130px] h-[60px] md:h-[75px]">
-                <img
-                  src="/Flat%20burger%20slike/4dde6d14-6ac6-4f87-a060-8cca0f9911f4.JPG"
+                <SmartImage
+                  slug="4dde6d14-6ac6-4f87-a060-8cca0f9911f4"
                   alt="Flat Burger brand"
-                  className="w-full h-full object-cover"
+                  sizes="(min-width: 768px) 130px, 100px"
+                  className="w-full h-full"
                 />
               </span>{" "}
               design &amp;{" "}
               <span className="inline-image mx-2 w-[100px] md:w-[130px] h-[60px] md:h-[75px]">
-                <img
-                  src="/Flat%20burger%20slike/IMG_1632.JPG"
+                <SmartImage
+                  slug="img-1632"
                   alt="Flat Burger team"
-                  className="w-full h-full object-cover"
+                  sizes="(min-width: 768px) 130px, 100px"
+                  className="w-full h-full"
                 />
               </span>{" "}
               smart development. We do both!
@@ -449,8 +508,12 @@ function App() {
         <section ref={ctaRef} id="contact" className="relative py-32 md:py-48 overflow-hidden">
           <div className="absolute inset-0">
             <img
-              src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=1920&h=1080&fit=crop&q=80"
+              src="https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&h=900&fit=crop&q=75"
+              srcSet="https://images.unsplash.com/photo-1497366216548-37526070297c?w=960&h=540&fit=crop&q=70 960w, https://images.unsplash.com/photo-1497366216548-37526070297c?w=1600&h=900&fit=crop&q=75 1600w"
+              sizes="100vw"
               alt=""
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-black/50" />
@@ -491,6 +554,7 @@ function App() {
           </div>
         </section>
 
+        </main>
         <Footer />
       </div>
     </>
@@ -513,22 +577,38 @@ function PortfolioCard({
       viewport={{ once: true, margin: "-10%" }}
       transition={{ duration: 0.9, delay: (index % 2) * 0.15, ease: [0.22, 1, 0.36, 1] }}
     >
-      <Link to={project.to} className="portfolio-card group block">
-        <div className={`relative ${aspectLeft ? "aspect-[3/4]" : "aspect-[4/3]"} rounded-lg overflow-hidden`}>
+      <Link
+        to={project.to}
+        className="portfolio-card group block"
+        data-cursor
+        data-cursor-text="View"
+      >
+        <div
+          className={`relative ${aspectLeft ? "aspect-[3/4]" : "aspect-[4/3]"} rounded-lg overflow-hidden bg-neutral-100`}
+        >
           <img
             src={project.image}
             alt={project.title}
-            className="w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+            loading="lazy"
+            decoding="async"
+            className="portfolio-img w-full h-full object-cover transition-[transform,filter] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06] group-hover:saturate-[1.08] group-hover:contrast-[1.04]"
           />
           <div className="darken" />
+          {/* Animated number tag */}
+          <span className="absolute top-4 left-4 z-10 text-[10px] uppercase tracking-[0.25em] text-white font-mono opacity-80">
+            {String(index + 1).padStart(2, "0")} / 04
+          </span>
           {/* VIEW PROJECT marquee on hover */}
           <div className="portfolio-marquee">
             <div className="flex gap-6 animate-marquee whitespace-nowrap">
               {Array(8)
                 .fill(null)
                 .map((_, i) => (
-                  <span key={i} className="text-white text-xs uppercase tracking-[0.2em] font-medium">
-                    T &middot; VIEW PROJECT
+                  <span
+                    key={i}
+                    className="text-white text-xs uppercase tracking-[0.2em] font-medium"
+                  >
+                    {project.title} &middot; View Project
                   </span>
                 ))}
             </div>
@@ -541,8 +621,8 @@ function PortfolioCard({
             </h3>
             <p className="text-sm text-neutral-500">{project.category}</p>
           </div>
-          <span className="text-sm text-neutral-400 font-medium mt-1">
-            ({String(index + 1).padStart(2, "0")})
+          <span className="text-sm text-neutral-400 font-medium mt-1 font-mono">
+            ↗
           </span>
         </div>
       </Link>

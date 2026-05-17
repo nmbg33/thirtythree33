@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
+import MagneticButton from "./MagneticButton";
 
 interface AnimatedButtonProps {
   children: string;
@@ -8,12 +9,18 @@ interface AnimatedButtonProps {
   onClick?: (e: React.MouseEvent) => void;
   className?: string;
   variant?: "outline-light" | "outline-dark" | "yellow" | "white";
+  /** Enable cursor magnetic pull on hover. Default: true */
+  magnetic?: boolean;
+  /** Custom cursor label on hover. */
+  cursorLabel?: string;
 }
 
 /**
- * Premium button with character-by-character rolling text animation on hover
- * Each character slides up revealing a shadow copy below, creating a wave effect
- * Matches the reference site's button animation exactly
+ * Premium pill button:
+ *   • Character cascade on hover (text-shadow trick, GPU-only)
+ *   • Optional magnetic pull (GSAP quickTo, no re-renders)
+ *   • Underline scribe that draws from center
+ *   • Tied into CustomCursor via data-cursor attribute
  */
 const AnimatedButton: React.FC<AnimatedButtonProps> = ({
   children,
@@ -22,37 +29,36 @@ const AnimatedButton: React.FC<AnimatedButtonProps> = ({
   onClick,
   className = "",
   variant = "outline-light",
+  magnetic = true,
+  cursorLabel,
 }) => {
-  // Split text into characters for stagger animation
-  const characters = useMemo(() => {
-    return children.split("").map((char, index) => ({
-      char: char === " " ? "\u00A0" : char,
-      index,
-    }));
-  }, [children]);
+  const characters = useMemo(
+    () =>
+      children.split("").map((char, index) => ({
+        char: char === " " ? " " : char,
+        index,
+      })),
+    [children],
+  );
 
-  // Base styles matching reference
-  const baseClasses = `
-    group relative inline-flex items-center justify-center
-    rounded-full px-8 py-3.5 text-sm font-medium uppercase tracking-[0.05em]
-    overflow-hidden transition-colors duration-300
-  `.trim();
+  const baseClasses =
+    "group relative inline-flex items-center justify-center rounded-full px-8 py-3.5 text-sm font-medium uppercase tracking-[0.05em] overflow-hidden transition-colors duration-300";
 
-  // Variant styles
-  const variantClasses = {
-    "outline-light": "border-[1.5px] border-white text-white",
-    "outline-dark": "border-[1.5px] border-[#050505] text-[#050505]",
-    "yellow": "bg-[#FFE500] text-[#050505] border-0",
-    "white": "bg-white text-[#050505] border-0",
+  const variantClasses: Record<NonNullable<AnimatedButtonProps["variant"]>, string> = {
+    "outline-light": "border-[1.5px] border-white text-white hover:bg-white hover:text-[#050505]",
+    "outline-dark": "border-[1.5px] border-[#050505] text-[#050505] hover:bg-[#050505] hover:text-white",
+    yellow: "bg-[#FFE500] text-[#050505] border-0",
+    white: "bg-white text-[#050505] border-0",
   };
 
-  // Character animation with text-shadow technique
+  const combinedClassName = `${baseClasses} ${variantClasses[variant]} ${className}`;
+
   const CharacterAnimation = () => (
     <span className="inline-flex overflow-hidden">
       {characters.map(({ char, index }) => (
         <span
           key={index}
-          className="inline-block transition-transform duration-500 group-hover:-translate-y-[1.3em] will-change-transform"
+          className="inline-block transition-transform duration-500 group-hover:-translate-y-[1.3em] group-hover:will-change-transform"
           style={{
             transitionTimingFunction: "cubic-bezier(0.625, 0.05, 0, 1)",
             transitionDelay: `${index * 0.02}s`,
@@ -65,38 +71,46 @@ const AnimatedButton: React.FC<AnimatedButtonProps> = ({
     </span>
   );
 
-  const combinedClassName = `${baseClasses} ${variantClasses[variant]} ${className}`;
+  const cursorProps = cursorLabel
+    ? { "data-cursor": true, "data-cursor-text": cursorLabel }
+    : { "data-cursor": true };
 
-  // Render as Link (internal)
+  const inner = (
+    <>
+      <CharacterAnimation />
+    </>
+  );
+
+  let content: JSX.Element;
   if (to) {
-    return (
-      <Link to={to} className={combinedClassName} onClick={onClick}>
-        <CharacterAnimation />
+    content = (
+      <Link to={to} className={combinedClassName} onClick={onClick} {...cursorProps}>
+        {inner}
       </Link>
     );
-  }
-
-  // Render as anchor (external)
-  if (href) {
-    return (
+  } else if (href) {
+    content = (
       <a
         href={href}
         className={combinedClassName}
         onClick={onClick}
         target={href.startsWith("http") ? "_blank" : undefined}
         rel={href.startsWith("http") ? "noopener noreferrer" : undefined}
+        {...cursorProps}
       >
-        <CharacterAnimation />
+        {inner}
       </a>
+    );
+  } else {
+    content = (
+      <button className={combinedClassName} onClick={onClick} {...cursorProps}>
+        {inner}
+      </button>
     );
   }
 
-  // Render as button
-  return (
-    <button className={combinedClassName} onClick={onClick}>
-      <CharacterAnimation />
-    </button>
-  );
+  if (!magnetic) return content;
+  return <MagneticButton strength={0.25}>{content}</MagneticButton>;
 };
 
 export default AnimatedButton;

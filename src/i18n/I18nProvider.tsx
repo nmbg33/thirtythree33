@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from "react";
+import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
 
 type Lang = "en" | "sr";
 
@@ -1812,6 +1812,14 @@ const dictionaries: Record<Lang, Dict> = { en: dictEn, sr: dictSr };
 
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useState<Lang>("en");
+
+  // Reflect language change on <html lang="..."> for SR / accessibility & SEO.
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = lang === "sr" ? "sr-RS" : "en";
+    }
+  }, [lang]);
+
   const toggle = () => setLang((l) => (l === "en" ? "sr" : "en"));
   const t = (key: string, params?: Record<string, string | number>) => {
     const d = dictionaries[lang];

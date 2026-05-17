@@ -18,7 +18,7 @@ function CharCascadeText({ text }: { text: string }) {
       {chars.map(({ char, index }) => (
         <span
           key={index}
-          className="inline-block transition-transform duration-500 group-hover:-translate-y-[1.3em] will-change-transform"
+          className="inline-block transition-transform duration-500 group-hover:-translate-y-[1.3em] group-hover:will-change-transform"
           style={{
             transitionTimingFunction: "cubic-bezier(0.625, 0.05, 0, 1)",
             transitionDelay: `${index * 0.02}s`,
@@ -84,9 +84,10 @@ export default function Navbar() {
         initial={{ y: -100, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+        aria-label="Primary"
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
           isScrolled
-            ? "bg-white/95 backdrop-blur-xl"
+            ? "bg-white/95 supports-[backdrop-filter]:bg-white/80 supports-[backdrop-filter]:backdrop-blur-sm"
             : "bg-transparent"
         }`}
       >
@@ -113,23 +114,33 @@ export default function Navbar() {
                   </Link>
                 ))}
 
-                <div className={`flex items-center gap-1 text-sm font-medium tracking-wide ml-2 ${
-                  isScrolled ? "text-[#050505]" : "text-white"
-                }`}>
+                <div
+                  className={`flex items-center gap-1 text-sm font-medium tracking-wide ml-2 ${
+                    isScrolled ? "text-[#050505]" : "text-white"
+                  }`}
+                  role="group"
+                  aria-label="Language selection"
+                >
                   <button
+                    type="button"
                     onClick={() => setLang("en")}
                     className={`transition-opacity duration-300 ${
                       lang === "en" ? "opacity-100" : "opacity-40 hover:opacity-70"
                     }`}
+                    aria-pressed={lang === "en"}
+                    aria-label="English"
                   >
                     EN
                   </button>
-                  <span className="opacity-30">/</span>
+                  <span className="opacity-30" aria-hidden="true">/</span>
                   <button
+                    type="button"
                     onClick={() => setLang("sr")}
                     className={`transition-opacity duration-300 ${
                       lang === "sr" ? "opacity-100" : "opacity-40 hover:opacity-70"
                     }`}
+                    aria-pressed={lang === "sr"}
+                    aria-label="Srpski"
                   >
                     SR
                   </button>
@@ -146,7 +157,9 @@ export default function Navbar() {
               <button
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
                 className="md:hidden flex flex-col gap-1.5 p-2"
-                aria-label="Menu"
+                aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="mobile-menu"
               >
                 <motion.span
                   animate={isMobileMenuOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
@@ -178,6 +191,10 @@ export default function Navbar() {
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
+            id="mobile-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

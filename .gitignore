@@ -28,3 +28,10 @@ dist-ssr
 
 # Claude Code local session settings
 .claude/
+
+# Original (unoptimized) image source files — never deployed.
+# Output goes to public/img/ via `pnpm optimize:images`.
+assets-source/
+
+# Vite incremental build cache
+tsconfig.tsbuildinfo

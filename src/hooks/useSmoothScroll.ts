@@ -1,7 +1,4 @@
-// Re-export the hook from the provider for convenience
-export { useSmoothScroll } from '../providers/SmoothScrollProvider';
-
-// Custom hook for scroll-based animations
+// Hook for scroll-based animations
 export const useScrollProgress = () => {
   const getScrollProgress = (): number => {
     if (typeof window === 'undefined') return 0;

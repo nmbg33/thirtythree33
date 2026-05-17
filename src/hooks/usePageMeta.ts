@@ -5,10 +5,15 @@ type PageMeta = {
   description?: string;
   ogImage?: string;
   canonical?: string;
+  /** Set to "noindex" for thin pages (404, drafts). Default: index,follow */
+  robots?: string;
+  /** Optional schema.org JSON-LD object(s) appended to <head> */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 };
 
 const SITE_NAME = "thirtythree";
 const SITE_ORIGIN = "https://thirtythree.agency";
+const JSON_LD_ID = "page-jsonld";
 
 function setMeta(selector: string, attr: string, value: string) {
   let el = document.head.querySelector<HTMLMetaElement | HTMLLinkElement>(selector);
@@ -29,11 +34,35 @@ function setMeta(selector: string, attr: string, value: string) {
   el.setAttribute(attr, value);
 }
 
-export function usePageMeta({ title, description, ogImage, canonical }: PageMeta) {
+function setJsonLd(data: Record<string, unknown> | Record<string, unknown>[]) {
+  let script = document.head.querySelector<HTMLScriptElement>(`script#${JSON_LD_ID}`);
+  if (!script) {
+    script = document.createElement("script");
+    script.id = JSON_LD_ID;
+    script.type = "application/ld+json";
+    document.head.appendChild(script);
+  }
+  script.textContent = JSON.stringify(data);
+}
+
+function clearJsonLd() {
+  const script = document.head.querySelector(`script#${JSON_LD_ID}`);
+  if (script) script.remove();
+}
+
+export function usePageMeta({
+  title,
+  description,
+  ogImage,
+  canonical,
+  robots = "index,follow",
+  jsonLd,
+}: PageMeta) {
   useEffect(() => {
     const fullTitle = title.includes(SITE_NAME) ? title : `${title} — ${SITE_NAME}`;
     document.title = fullTitle;
 
+    setMeta('meta[name="robots"]', "content", robots);
     setMeta('meta[property="og:title"]', "content", fullTitle);
     setMeta('meta[name="twitter:title"]', "content", fullTitle);
 
@@ -53,5 +82,15 @@ export function usePageMeta({ title, description, ogImage, canonical }: PageMeta
       setMeta('meta[property="og:image"]', "content", img);
       setMeta('meta[name="twitter:image"]', "content", img);
     }
-  }, [title, description, ogImage, canonical]);
+
+    if (jsonLd) {
+      setJsonLd(jsonLd);
+    } else {
+      clearJsonLd();
+    }
+
+    return () => {
+      clearJsonLd();
+    };
+  }, [title, description, ogImage, canonical, robots, jsonLd]);
 }

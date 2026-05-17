@@ -50,7 +50,8 @@ export function useStripeParallax(containerSelector: string) {
     if (!container) return;
 
     const bars = container.querySelectorAll(".hero-mask-bar");
-    const offsets = ["-2.4em", "-1.6em", "-0.8em"];
+    // Per-bar drift; yellow accent (index 1) sweeps wider to feel "alive"
+    const offsets = ["-2.6em", "-3.2em", "-1.8em", "-0.9em"];
 
     const ctx = gsap.context(() => {
       bars.forEach((bar, i) => {

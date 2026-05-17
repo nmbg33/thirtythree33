@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { gsap, ScrollTrigger } from "../lib/gsap";
+import { gsap } from "../lib/gsap";
 
 interface WordFlipGSAPProps {
   lines: string[];
@@ -7,9 +7,12 @@ interface WordFlipGSAPProps {
 }
 
 /**
- * GSAP scroll-scrubbed word flip animation
- * As user scrolls through the section, each word flips in progressively
- * Matches the reference site's signature animation exactly
+ * Scroll-scrubbed word flip:
+ *   • Word starts skewed 6° down, color #C7C7C7
+ *   • As you scroll past, skew → 0, color → #050505
+ *   • Lifts via y 100% → 0
+ *
+ * Cleaner / more refined than the older clip-path + blur ghost approach.
  */
 export default function WordFlipGSAP({ lines, className = "" }: WordFlipGSAPProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -19,44 +22,28 @@ export default function WordFlipGSAP({ lines, className = "" }: WordFlipGSAPProp
     if (!container) return;
 
     const ctx = gsap.context(() => {
-      const words = container.querySelectorAll(".word-flip-main");
+      const words = container.querySelectorAll<HTMLElement>(".word-flip-target");
 
       words.forEach((word) => {
-        const hidden = word.querySelector(".word-flip-hidden");
-        const visible = word.querySelector(".word-flip-visible");
-
-        if (!hidden || !visible) return;
-
-        // Hidden ghost copy slides UP and OUT
         gsap.fromTo(
-          hidden,
-          { yPercent: 0 },
+          word,
           {
-            yPercent: -100,
-            ease: "power2.in",
-            scrollTrigger: {
-              trigger: word,
-              start: "bottom bottom",
-              end: "top 55%",
-              scrub: 0.8,
-            },
-          }
-        );
-
-        // Visible copy slides UP and IN
-        gsap.fromTo(
-          visible,
-          { yPercent: 100 },
+            yPercent: 110,
+            skewY: 6,
+            color: "#C7C7C7",
+          },
           {
             yPercent: 0,
-            ease: "power2.out",
+            skewY: 0,
+            color: "#050505",
+            ease: "expo.out",
             scrollTrigger: {
               trigger: word,
-              start: "bottom bottom",
-              end: "top 55%",
-              scrub: 0.8,
+              start: "top 85%",
+              end: "top 40%",
+              scrub: 0.6,
             },
-          }
+          },
         );
       });
     }, container);
@@ -72,18 +59,12 @@ export default function WordFlipGSAP({ lines, className = "" }: WordFlipGSAPProp
             {line.split(" ").map((word, wi) => (
               <span
                 key={wi}
-                className="word-flip-main relative inline-block mr-[0.25em]"
-                style={{ clipPath: "polygon(0 0%, 0 98%, 100% 98%, 100% 0%)" }}
+                className="relative inline-block mr-[0.25em] overflow-hidden align-middle"
               >
-                {/* Hidden ghost — starts visible, slides up and out */}
                 <span
-                  className="word-flip-hidden absolute left-0 top-0 opacity-25 blur-[0.5px]"
-                  style={{ display: "inline-block" }}
+                  className="word-flip-target inline-block will-change-transform"
+                  style={{ transformOrigin: "0% 100%" }}
                 >
-                  {word}
-                </span>
-                {/* Visible — starts below, slides up into view */}
-                <span className="word-flip-visible" style={{ display: "inline-block" }}>
                   {word}
                 </span>
               </span>

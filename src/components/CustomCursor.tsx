@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { gsap } from 'gsap';
+import { useEffect, useRef, useState } from 'react';
+import { gsap } from '../lib/gsap';
 
 interface CustomCursorProps {
   color?: string;
@@ -7,209 +7,150 @@ interface CustomCursorProps {
   hoverSize?: number;
 }
 
+function detectCapability() {
+  if (typeof window === 'undefined') return { enabled: false };
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+  const touch =
+    'ontouchstart' in window ||
+    navigator.maxTouchPoints > 0 ||
+    coarse;
+  return { enabled: !reduced && !touch };
+}
+
 const CustomCursor: React.FC<CustomCursorProps> = ({
   color = '#FFE500',
-  size = 20,
-  hoverSize = 60,
+  size = 14,
+  hoverSize = 56,
 }) => {
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const cursorRingRef = useRef<HTMLDivElement>(null);
-  const cursorTextRef = useRef<HTMLDivElement>(null);
-  const [isHovering, setIsHovering] = useState(false);
-  const [cursorText, setCursorText] = useState('');
-  const [isVisible, setIsVisible] = useState(false);
-  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const dotRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const [enabled, setEnabled] = useState(false);
 
-  // Quick position setters for smooth cursor movement
-  const xTo = useRef<gsap.QuickToFunc | null>(null);
-  const yTo = useRef<gsap.QuickToFunc | null>(null);
-  const xRingTo = useRef<gsap.QuickToFunc | null>(null);
-  const yRingTo = useRef<gsap.QuickToFunc | null>(null);
-
-  // Check if device is touch-enabled
   useEffect(() => {
-    const checkTouch = () => {
-      setIsTouchDevice(
-        'ontouchstart' in window ||
-        navigator.maxTouchPoints > 0 ||
-        window.matchMedia('(hover: none)').matches
-      );
+    const { enabled: ok } = detectCapability();
+    setEnabled(ok);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const dot = dotRef.current;
+    const ring = ringRef.current;
+    const text = textRef.current;
+    if (!dot || !ring) return;
+
+    const xTo = gsap.quickTo(dot, 'x', { duration: 0.15, ease: 'power3.out' });
+    const yTo = gsap.quickTo(dot, 'y', { duration: 0.15, ease: 'power3.out' });
+    const xRingTo = gsap.quickTo(ring, 'x', { duration: 0.45, ease: 'power3.out' });
+    const yRingTo = gsap.quickTo(ring, 'y', { duration: 0.45, ease: 'power3.out' });
+
+    let visible = false;
+    let hovering = false;
+    let lastHoverEl: HTMLElement | null = null;
+
+    const showCursor = () => {
+      if (visible) return;
+      visible = true;
+      dot.style.opacity = '1';
+      ring.style.opacity = '0.4';
     };
 
-    checkTouch();
-    window.addEventListener('resize', checkTouch);
-    return () => window.removeEventListener('resize', checkTouch);
-  }, []);
+    const hideCursor = () => {
+      visible = false;
+      dot.style.opacity = '0';
+      ring.style.opacity = '0';
+    };
 
-  // Initialize GSAP quickTo functions
-  useEffect(() => {
-    if (isTouchDevice || !cursorRef.current || !cursorRingRef.current) return;
-
-    xTo.current = gsap.quickTo(cursorRef.current, 'x', { duration: 0.15, ease: 'power3.out' });
-    yTo.current = gsap.quickTo(cursorRef.current, 'y', { duration: 0.15, ease: 'power3.out' });
-    xRingTo.current = gsap.quickTo(cursorRingRef.current, 'x', { duration: 0.4, ease: 'power3.out' });
-    yRingTo.current = gsap.quickTo(cursorRingRef.current, 'y', { duration: 0.4, ease: 'power3.out' });
-  }, [isTouchDevice]);
-
-  // Mouse move handler
-  const handleMouseMove = useCallback((e: MouseEvent) => {
-    if (!xTo.current || !yTo.current || !xRingTo.current || !yRingTo.current) return;
-
-    xTo.current(e.clientX);
-    yTo.current(e.clientY);
-    xRingTo.current(e.clientX);
-    yRingTo.current(e.clientY);
-
-    if (!isVisible) setIsVisible(true);
-  }, [isVisible]);
-
-  // Mouse enter/leave handlers
-  const handleMouseEnter = useCallback(() => {
-    setIsVisible(true);
-  }, []);
-
-  const handleMouseLeave = useCallback(() => {
-    setIsVisible(false);
-  }, []);
-
-  // Interactive element hover handlers
-  const handleInteractiveHover = useCallback((e: MouseEvent) => {
-    const target = e.target as HTMLElement;
-    const interactiveEl = target.closest('[data-cursor]');
-
-    if (interactiveEl) {
-      setIsHovering(true);
-      const text = interactiveEl.getAttribute('data-cursor-text') || '';
-      setCursorText(text);
-
-      // Magnetic effect
-      if (interactiveEl.hasAttribute('data-cursor-magnetic')) {
-        const rect = interactiveEl.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-        const distX = (e.clientX - centerX) * 0.3;
-        const distY = (e.clientY - centerY) * 0.3;
-
-        gsap.to(interactiveEl, {
-          x: distX,
-          y: distY,
-          duration: 0.3,
-          ease: 'power2.out',
-        });
-      }
-    } else {
-      setIsHovering(false);
-      setCursorText('');
-    }
-  }, []);
-
-  // Reset magnetic elements on mouse leave
-  const handleInteractiveLeave = useCallback((e: MouseEvent) => {
-    const target = e.target as HTMLElement;
-    const interactiveEl = target.closest('[data-cursor-magnetic]');
-
-    if (interactiveEl) {
-      gsap.to(interactiveEl, {
-        x: 0,
-        y: 0,
-        duration: 0.5,
-        ease: 'elastic.out(1, 0.3)',
+    const setHover = (on: boolean, label = '') => {
+      if (on === hovering) return;
+      hovering = on;
+      gsap.to(dot, {
+        width: on ? hoverSize : size,
+        height: on ? hoverSize : size,
+        duration: 0.3,
+        ease: 'power2.out',
       });
-    }
-  }, []);
+      if (text) text.textContent = label;
+      ring.style.opacity = on ? '0' : visible ? '0.4' : '0';
+    };
 
-  // Set up event listeners
-  useEffect(() => {
-    if (isTouchDevice) return;
+    const onMove = (e: PointerEvent) => {
+      xTo(e.clientX);
+      yTo(e.clientY);
+      xRingTo(e.clientX);
+      yRingTo(e.clientY);
+      if (!visible) showCursor();
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseenter', handleMouseEnter);
-    document.addEventListener('mouseleave', handleMouseLeave);
-    document.addEventListener('mouseover', handleInteractiveHover);
-    document.addEventListener('mouseout', handleInteractiveLeave);
+      // Cheap hover lookup using elementFromPoint only when needed; instead use event target chain
+      const t = e.target as HTMLElement | null;
+      const interactive = t?.closest('[data-cursor]') as HTMLElement | null;
+      if (interactive !== lastHoverEl) {
+        lastHoverEl = interactive;
+        if (interactive) {
+          setHover(true, interactive.getAttribute('data-cursor-text') || '');
+        } else {
+          setHover(false);
+        }
+      }
+    };
+
+    const onLeave = () => hideCursor();
+
+    document.addEventListener('pointermove', onMove, { passive: true });
+    document.addEventListener('pointerleave', onLeave);
+    document.addEventListener('pointerdown', () => {
+      gsap.to(dot, { scale: 0.8, duration: 0.15, ease: 'power2.out' });
+    });
+    document.addEventListener('pointerup', () => {
+      gsap.to(dot, { scale: 1, duration: 0.25, ease: 'power2.out' });
+    });
 
     return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseenter', handleMouseEnter);
-      document.removeEventListener('mouseleave', handleMouseLeave);
-      document.removeEventListener('mouseover', handleInteractiveHover);
-      document.removeEventListener('mouseout', handleInteractiveLeave);
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerleave', onLeave);
     };
-  }, [isTouchDevice, handleMouseMove, handleMouseEnter, handleMouseLeave, handleInteractiveHover, handleInteractiveLeave]);
+  }, [enabled, hoverSize, size]);
 
-  // Animate cursor size on hover
-  useEffect(() => {
-    if (isTouchDevice || !cursorRef.current) return;
-
-    gsap.to(cursorRef.current, {
-      width: isHovering ? hoverSize : size,
-      height: isHovering ? hoverSize : size,
-      duration: 0.3,
-      ease: 'power2.out',
-    });
-  }, [isHovering, size, hoverSize, isTouchDevice]);
-
-  // Don't render on touch devices or if user prefers reduced motion
-  if (isTouchDevice || typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return null;
-  }
+  if (!enabled) return null;
 
   return (
     <>
-      {/* Main cursor dot */}
       <div
-        ref={cursorRef}
-        className="fixed top-0 left-0 pointer-events-none z-[9999] rounded-full mix-blend-difference"
+        ref={dotRef}
+        className="fixed top-0 left-0 pointer-events-none z-[9999] rounded-full flex items-center justify-center"
         style={{
           width: size,
           height: size,
           backgroundColor: color,
-          transform: 'translate(-50%, -50%)',
-          opacity: isVisible ? 1 : 0,
-          transition: 'opacity 0.3s ease, width 0.3s ease, height 0.3s ease',
+          transform: 'translate3d(-50%, -50%, 0)',
+          opacity: 0,
+          transition: 'opacity 0.25s ease',
+          willChange: 'transform',
         }}
       >
-        {/* Cursor text (marquee effect) */}
-        {cursorText && (
-          <div
-            ref={cursorTextRef}
-            className="absolute inset-0 flex items-center justify-center overflow-hidden"
-          >
-            <span
-              className="text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
-              style={{ color: '#0a0a0a' }}
-            >
-              {cursorText}
-            </span>
-          </div>
-        )}
+        <span
+          ref={textRef}
+          className="text-[10px] font-bold uppercase tracking-wider text-[#0a0a0a] whitespace-nowrap"
+        />
       </div>
-
-      {/* Cursor ring (follows with delay) */}
       <div
-        ref={cursorRingRef}
-        className="fixed top-0 left-0 pointer-events-none z-[9998] rounded-full border border-[#FFE500]/30"
+        ref={ringRef}
+        className="fixed top-0 left-0 pointer-events-none z-[9998] rounded-full"
         style={{
           width: 40,
           height: 40,
-          transform: 'translate(-50%, -50%)',
-          opacity: isVisible && !isHovering ? 0.5 : 0,
-          transition: 'opacity 0.3s ease',
+          border: `1px solid ${color}66`,
+          transform: 'translate3d(-50%, -50%, 0)',
+          opacity: 0,
+          transition: 'opacity 0.25s ease',
+          willChange: 'transform',
         }}
       />
-
-      {/* Global styles to hide default cursor on interactive elements */}
       <style>{`
-        [data-cursor] {
-          cursor: none !important;
-        }
-
-        @media (hover: hover) {
-          body {
-            cursor: none;
-          }
-
-          a, button, [role="button"], input, textarea, select, [tabindex]:not([tabindex="-1"]) {
+        @media (hover: hover) and (pointer: fine) {
+          html, body { cursor: none; }
+          a, button, [role="button"], input, textarea, select, [tabindex]:not([tabindex="-1"]), [data-cursor] {
             cursor: none !important;
           }
         }

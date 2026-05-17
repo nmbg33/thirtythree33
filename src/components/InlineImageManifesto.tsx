@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { motion, useInView } from "framer-motion";
 import AnimatedButton from "./AnimatedButton";
+import SmartImage from "./SmartImage";
 
 const easeOutExpo = [0.22, 1, 0.36, 1] as const;
 
@@ -31,18 +32,20 @@ export default function InlineImageManifesto() {
         >
           Every business deserves a{" "}
           <span className="inline-image mx-2 w-[100px] md:w-[120px] h-[65px] md:h-[80px]">
-            <img
-              src="/Flat%20burger%20slike/DSC_2698.JPEG"
+            <SmartImage
+              slug="dsc-2698"
               alt="Flat Burger"
-              className="w-full h-full object-cover"
+              sizes="(min-width: 768px) 120px, 100px"
+              className="w-full h-full"
             />
           </span>{" "}
           digital presence that works as hard as they do.{" "}
           <span className="inline-image mx-2 w-[100px] md:w-[120px] h-[65px] md:h-[80px]">
-            <img
-              src="/Flat%20burger%20slike/4dde6d14-6ac6-4f87-a060-8cca0f9911f4.JPG"
+            <SmartImage
+              slug="4dde6d14-6ac6-4f87-a060-8cca0f9911f4"
               alt="Flat Burger Classic"
-              className="w-full h-full object-cover"
+              sizes="(min-width: 768px) 120px, 100px"
+              className="w-full h-full"
             />
           </span>{" "}
           But most only get{" "}

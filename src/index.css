@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Bricolage+Grotesque:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&family=Syne:wght@400;500;600;700;800&display=swap');
-
 @import "tailwindcss/base";
 @import "tailwindcss/components";
 @import "tailwindcss/utilities";
@@ -100,9 +98,41 @@
     color: var(--black);
   }
 
+  /* Universal focus indicator — high-contrast yellow ring, rounded to match design */
   :focus-visible {
-    outline: 2px solid var(--white);
+    outline: 2px solid var(--bg-accent);
     outline-offset: 3px;
+    border-radius: 6px;
+    transition: outline-offset 0.15s ease;
+  }
+
+  /* On dark sections, ensure contrast against yellow accent */
+  .section-dark :focus-visible,
+  body:has(.section-dark) :focus-visible {
+    outline-color: var(--bg-accent);
+  }
+
+  /* Screen-reader-only utility */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .focus\:not-sr-only:focus {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 0;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -375,6 +405,27 @@
     width: 100%;
   }
 
+  /* In-content link with center-out underline reveal */
+  .link-scribe {
+    position: relative;
+    display: inline-block;
+  }
+  .link-scribe::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 1.5px;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .link-scribe:hover::after {
+    transform: scaleX(1);
+  }
+
   /* Portfolio card with VIEW PROJECT overlay */
   .portfolio-card {
     position: relative;
@@ -500,14 +551,21 @@
   }
 }
 
-/* Grain/noise texture overlay */
+/* Grain/noise texture overlay — repeated 128px tile keeps paint cost flat */
 .grain {
   position: fixed;
   inset: 0;
   z-index: 9998;
   pointer-events: none;
-  opacity: 0.035;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.03;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 128 128' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 128px 128px;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grain { display: none; }
 }
 
 /* Portfolio card VIEW PROJECT marquee */

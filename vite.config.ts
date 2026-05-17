@@ -11,6 +11,22 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true
+    sourcemap: false,
+    cssCodeSplit: true,
+    target: 'es2020',
+    chunkSizeWarningLimit: 600,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
+          'motion': ['framer-motion'],
+          'gsap': ['gsap'],
+          'lenis': ['lenis']
+        }
+      }
+    }
+  },
+  esbuild: {
+    drop: ['console', 'debugger']
   }
 })
